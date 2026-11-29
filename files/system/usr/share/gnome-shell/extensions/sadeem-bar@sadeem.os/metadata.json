@@ -1,0 +1,13 @@
+{
+  "name": "Sadeem Bar",
+  "description": "Adaptive Libadwaita taskbar, floating islands, and dock for Sadeem OS",
+  "uuid": "sadeem-bar@sadeem.os",
+  "settings-schema": "org.sadeem.bar",
+  "shell-version": [
+    "48",
+    "49",
+    "50",
+    "51"
+  ],
+  "version": 1
+}

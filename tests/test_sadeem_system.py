@@ -114,13 +114,13 @@ class TestSadeemSystemHelpers(unittest.TestCase):
             os.makedirs(outside_dir)
 
             # System extensions
-            os.makedirs(os.path.join(sys_dir, "dash-to-panel@jderose9.github.com"))
             os.makedirs(os.path.join(sys_dir, "emoji-copy@felipeftn"))
+            os.makedirs(os.path.join(sys_dir, "sadeem-bar@sadeem.os"))
             os.makedirs(os.path.join(sys_dir, "sadeem-menu@sadeem.os"))
 
             # User extensions:
-            # 1) folder shadowing dash-to-panel
-            shadow_folder = os.path.join(user_dir, "dash-to-panel@jderose9.github.com")
+            # 1) folder shadowing sadeem-bar
+            shadow_folder = os.path.join(user_dir, "sadeem-bar@sadeem.os")
             os.makedirs(shadow_folder)
             with open(os.path.join(shadow_folder, "extension.js"), "w", encoding="utf-8") as f:
                 f.write("// old local copy")
@@ -139,7 +139,7 @@ class TestSadeemSystemHelpers(unittest.TestCase):
             conflicts = self.mod.find_shadowed_extensions(user_dir, sys_dir)
             self.assertEqual(
                 conflicts,
-                ["dash-to-panel@jderose9.github.com", "emoji-copy@felipeftn"],
+                ["emoji-copy@felipeftn", "sadeem-bar@sadeem.os"],
             )
 
             # Attempt to remove valid conflicts + non-system ext + path traversal payloads
@@ -153,7 +153,7 @@ class TestSadeemSystemHelpers(unittest.TestCase):
 
             self.assertEqual(
                 removed,
-                ["dash-to-panel@jderose9.github.com", "emoji-copy@felipeftn"],
+                ["emoji-copy@felipeftn", "sadeem-bar@sadeem.os"],
             )
             self.assertEqual(len(errors), 4)
             self.assertFalse(os.path.lexists(shadow_folder))

@@ -16,30 +16,6 @@ import { clampPopupAnchorToWorkArea, clampPopupBoxToWorkArea } from './popupClam
 
 export { clampPopupAnchorToWorkArea, clampPopupBoxToWorkArea };
 
-const RTL_ELEMENTS = [
-    { element: 'desktopButton', visible: true, position: 'stackedTL' },
-    { element: 'systemMenu', visible: true, position: 'stackedTL' },
-    { element: 'dateMenu', visible: true, position: 'stackedTL' },
-    { element: 'rightBox', visible: true, position: 'stackedTL' },
-    { element: 'centerBox', visible: true, position: 'stackedTL' },
-    { element: 'taskbar', visible: true, position: 'stackedBR' },
-    { element: 'leftBox', visible: true, position: 'stackedBR' },
-    { element: 'showAppsButton', visible: false, position: 'stackedBR' },
-    { element: 'activitiesButton', visible: false, position: 'stackedBR' },
-];
-
-const LTR_ELEMENTS = [
-    { element: 'desktopButton', visible: true, position: 'stackedTL' },
-    { element: 'showAppsButton', visible: false, position: 'stackedTL' },
-    { element: 'activitiesButton', visible: false, position: 'stackedTL' },
-    { element: 'leftBox', visible: true, position: 'stackedTL' },
-    { element: 'taskbar', visible: true, position: 'stackedTL' },
-    { element: 'centerBox', visible: true, position: 'stackedBR' },
-    { element: 'rightBox', visible: true, position: 'stackedBR' },
-    { element: 'dateMenu', visible: true, position: 'stackedBR' },
-    { element: 'systemMenu', visible: true, position: 'stackedBR' },
-];
-
 const UNINSTALL_LABELS = {
     ar: 'إلغاء التثبيت',
     en: 'Uninstall',
@@ -91,23 +67,7 @@ export default class SadeemDesktopHelperExtension extends Extension {
         this._cursorRetryId = 0;
         this._interfaceSettings = new Gio.Settings({ schema_id: 'org.gnome.desktop.interface' });
 
-        // 1. Initial panel RTL/LTR orientation
-        this._updatePanelPositions();
-
-        // 2. Listen for text-direction and locale changes
-        if (global.stage) {
-            const stageSig = global.stage.connect('notify::text-direction', () => {
-                this._updatePanelPositions();
-            });
-            this._signals.push({ obj: global.stage, id: stageSig });
-        }
-
-        const ifaceSig = this._interfaceSettings.connect('changed', () => {
-            this._updatePanelPositions();
-        });
-        this._signals.push({ obj: this._interfaceSettings, id: ifaceSig });
-
-        // 3. Setup cursor anchoring for clipboard and emoji menus
+        // 1. Setup cursor anchoring for clipboard and emoji menus
         this._setupCursorPopups();
 
         if (Main.extensionManager) {
@@ -236,63 +196,6 @@ export default class SadeemDesktopHelperExtension extends Extension {
         }
 
         this._interfaceSettings = null;
-    }
-
-    _updatePanelPositions() {
-        try {
-            const schemaSource = Gio.SettingsSchemaSource.get_default();
-            if (!schemaSource || !schemaSource.lookup('org.gnome.shell.extensions.dash-to-panel', true)) {
-                return;
-            }
-
-            const isRtl = Clutter.get_default_text_direction() === Clutter.TextDirection.RTL;
-            const elements = isRtl ? RTL_ELEMENTS : LTR_ELEMENTS;
-
-            const dtpSettings = new Gio.Settings({ schema_id: 'org.gnome.shell.extensions.dash-to-panel' });
-            let currentRaw = dtpSettings.get_string('panel-element-positions');
-            let currentObj = {};
-            try {
-                currentObj = JSON.parse(currentRaw || '{}');
-            } catch (e) {
-                currentObj = {};
-            }
-
-            let changed = false;
-
-            // Ensure monitors sync setting
-            try {
-                if (!dtpSettings.get_boolean('panel-element-positions-monitors-sync')) {
-                    dtpSettings.set_boolean('panel-element-positions-monitors-sync', true);
-                }
-            } catch (e) {}
-
-            // Update all existing monitor keys (connectors or IDs)
-            for (const key of Object.keys(currentObj)) {
-                const existingStr = JSON.stringify(currentObj[key] || []);
-                const newStr = JSON.stringify(elements);
-                if (existingStr !== newStr) {
-                    currentObj[key] = elements;
-                    changed = true;
-                }
-            }
-
-            // Also guarantee monitors 0 through 7
-            for (let i = 0; i < 8; i++) {
-                const key = String(i);
-                const existingStr = JSON.stringify(currentObj[key] || []);
-                const newStr = JSON.stringify(elements);
-                if (existingStr !== newStr) {
-                    currentObj[key] = elements;
-                    changed = true;
-                }
-            }
-
-            if (changed) {
-                dtpSettings.set_string('panel-element-positions', JSON.stringify(currentObj));
-            }
-        } catch (e) {
-            console.error('[SadeemDesktopHelper] Error updating panel positions: ' + e);
-        }
     }
 
     _findStatusIndicator(statusArea, exactKeys, keyword) {

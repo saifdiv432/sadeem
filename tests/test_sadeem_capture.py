@@ -782,83 +782,7 @@ print("POPUP_CLAMP_GJS_OK");
         self.assertIn("window-location='cursor'", ext_dconf)
 
         dtp_dir = os.path.join(ext_root, "dash-to-panel@jderose9.github.com")
-        dtp_wp = os.path.join(dtp_dir, "windowPreview.js")
-        dtp_pos_js = os.path.join(dtp_dir, "previewPosition.js")
-        self.assertTrue(os.path.isfile(dtp_pos_js))
-
-        with tempfile.NamedTemporaryFile("w", suffix=".mjs", delete=False) as tf:
-            tf.write(
-                f"""
-import {{ computePreviewMenuPosition, SIDE_BOTTOM, SIDE_TOP, SIDE_RIGHT, SIDE_LEFT }} from 'file://{dtp_pos_js}';
-
-// Bottom panel 1920x1080: RTL places Arabic app icons on the right half (e.g. x1=1450)
-// and LTR places icons on the left half (e.g. x1=120). Both must center over the icon and stay on monitor.
-const rtlCenter = computePreviewMenuPosition({{
-    sourceX1: 1450, sourceY1: 1032, sourceContentWidth: 48, sourceContentHeight: 48,
-    appIconMargin: 0, previewsWidth: 260, previewsHeight: 160,
-    monitorX: 0, monitorY: 0, monitorWidth: 1920, monitorHeight: 1080,
-    clipHeight: 180, vertical: false, position: SIDE_BOTTOM,
-}});
-if (rtlCenter.x !== 1344 || rtlCenter.y !== 20) {{
-    throw new Error(`Unexpected RTL preview position: ${{JSON.stringify(rtlCenter)}}`);
-}}
-
-const ltrEdgeLeft = computePreviewMenuPosition({{
-    sourceX1: 10, sourceY1: 1032, sourceContentWidth: 40, sourceContentHeight: 40,
-    appIconMargin: 0, previewsWidth: 260, previewsHeight: 160,
-    monitorX: 0, monitorY: 0, monitorWidth: 1920, monitorHeight: 1080,
-    clipHeight: 180, vertical: false, position: SIDE_BOTTOM,
-}});
-if (ltrEdgeLeft.x !== 0 || ltrEdgeLeft.y !== 20) {{
-    throw new Error(`Left edge preview not clamped: ${{JSON.stringify(ltrEdgeLeft)}}`);
-}}
-
-const rtlEdgeRight = computePreviewMenuPosition({{
-    sourceX1: 1870, sourceY1: 1032, sourceContentWidth: 40, sourceContentHeight: 40,
-    appIconMargin: 0, previewsWidth: 260, previewsHeight: 160,
-    monitorX: 0, monitorY: 0, monitorWidth: 1920, monitorHeight: 1080,
-    clipHeight: 180, vertical: false, position: SIDE_BOTTOM,
-}});
-if (rtlEdgeRight.x !== 1660 || rtlEdgeRight.y !== 20) {{
-    throw new Error(`Right edge preview not clamped: ${{JSON.stringify(rtlEdgeRight)}}`);
-}}
-
-// Top and vertical panels (LTR & RTL symmetric)
-const topPos = computePreviewMenuPosition({{
-    sourceX1: 600, sourceY1: 0, sourceContentWidth: 48, sourceContentHeight: 48,
-    previewsWidth: 240, previewsHeight: 150, monitorWidth: 1366, monitorHeight: 768,
-    clipHeight: 180, vertical: false, position: SIDE_TOP,
-}});
-if (topPos.y !== 0 || topPos.x !== 504) {{
-    throw new Error(`Top panel position wrong: ${{JSON.stringify(topPos)}}`);
-}}
-
-const rightVert = computePreviewMenuPosition({{
-    sourceX1: 1318, sourceY1: 300, sourceContentWidth: 48, sourceContentHeight: 48,
-    previewsWidth: 220, previewsHeight: 150, monitorWidth: 1366, monitorHeight: 768,
-    clipWidth: 240, vertical: true, position: SIDE_RIGHT,
-}});
-if (rightVert.x !== 20 || rightVert.y !== 249) {{
-    throw new Error(`Right vertical panel position wrong: ${{JSON.stringify(rightVert)}}`);
-}}
-
-print("DTP_PREVIEW_POS_GJS_OK");
-"""
-            )
-            dtp_mjs = tf.name
-
-        try:
-            gjs_res2 = subprocess.run(["gjs", "-m", dtp_mjs], capture_output=True, text=True, check=True)
-            self.assertIn("DTP_PREVIEW_POS_GJS_OK", gjs_res2.stdout)
-        finally:
-            os.unlink(dtp_mjs)
-
-        with open(dtp_wp, "r", encoding="utf-8") as fp:
-            wp_code = fp.read()
-        self.assertIn("new Clutter.FixedLayout()", wp_code)
-        self.assertIn("text_direction: Clutter.TextDirection.LTR", wp_code)
-        self.assertIn("Clutter.get_default_text_direction()", wp_code)
-        self.assertIn("computePreviewMenuPosition", wp_code)
+        self.assertFalse(os.path.exists(dtp_dir), "dash-to-panel must be retired after sadeem-bar adoption")
 
         with open(os.path.join(EXT_DIR, "extension.js"), "r", encoding="utf-8") as fp:
             helper_code = fp.read()
@@ -931,7 +855,7 @@ print("EMOJI_EXPANSION_CLAMP_GJS_OK");
         typelib_paths = "/usr/lib64/mutter-51:/usr/lib64/gnome-shell"
         env["GI_TYPELIB_PATH"] = typelib_paths + (":" + env["GI_TYPELIB_PATH"] if "GI_TYPELIB_PATH" in env else "")
         env["LD_LIBRARY_PATH"] = typelib_paths + (":" + env["LD_LIBRARY_PATH"] if "LD_LIBRARY_PATH" in env else "")
-        for p in (clamp_js, emoji_clamp_js, os.path.join(EXT_DIR, "extension.js"), dtp_pos_js, dtp_wp, os.path.join(emoji_dir, "extension.js")):
+        for p in (clamp_js, emoji_clamp_js, os.path.join(EXT_DIR, "extension.js"), os.path.join(emoji_dir, "extension.js")):
             r = subprocess.run(["gjs", "-m", p], capture_output=True, text=True, env=env, timeout=10)
             out = (r.stderr + "\n" + r.stdout).strip()
             self.assertNotIn("SyntaxError", out, f"GJS syntax error in {p}:\n{out}")
