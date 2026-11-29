@@ -14,8 +14,10 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import subprocess
 import tempfile
 import unittest
+from types import SimpleNamespace
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SADEEM_SYSTEM_PATH = os.path.join(REPO_ROOT, "files/system/usr/bin/sadeem-system")
@@ -180,6 +182,54 @@ class TestSadeemSystemHelpers(unittest.TestCase):
                     isinstance(val, str) and bool(val.strip()),
                     f"Missing or empty translation '{key}' in locale '{lang}'",
                 )
+
+    def test_updater_skips_missing_sadeem_box_and_uses_devnull_stdin(self):
+        calls = []
+
+        def _podman_missing(cmd, **kwargs):
+            calls.append((cmd, kwargs))
+            return SimpleNamespace(returncode=1, stdout="", stderr="")
+
+        self.assertFalse(self.mod.sadeem_box_container_exists(runner=_podman_missing))
+        self.assertEqual(calls[-1][0], ["podman", "container", "exists", "sadeem-box"])
+        self.assertEqual(calls[-1][1].get("stdin"), subprocess.DEVNULL)
+        self.assertEqual(calls[-1][1].get("timeout"), 10)
+
+        def _podman_present(cmd, **kwargs):
+            calls.append((cmd, kwargs))
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+        self.assertTrue(self.mod.sadeem_box_container_exists(runner=_podman_present))
+
+        def _distrobox_fallback_missing(cmd, **kwargs):
+            if cmd[0] == "podman":
+                raise FileNotFoundError("podman absent")
+            calls.append((cmd, kwargs))
+            return SimpleNamespace(returncode=0, stdout="ID | NAME | STATUS | IMAGE\n", stderr="")
+
+        self.assertFalse(self.mod.sadeem_box_container_exists(runner=_distrobox_fallback_missing))
+        self.assertEqual(calls[-1][0], ["distrobox", "list", "--no-color"])
+        self.assertEqual(calls[-1][1].get("stdin"), subprocess.DEVNULL)
+
+        def _distrobox_fallback_present(cmd, **kwargs):
+            if cmd[0] == "podman":
+                raise FileNotFoundError("podman absent")
+            return SimpleNamespace(
+                returncode=0,
+                stdout="ID | NAME | STATUS | IMAGE\nabc123 | sadeem-box | Up | fedora:43\n",
+                stderr="",
+            )
+
+        self.assertTrue(self.mod.sadeem_box_container_exists(runner=_distrobox_fallback_present))
+
+        with open(SADEEM_SYSTEM_PATH, "r", encoding="utf-8") as f:
+            src = f.read()
+        run_cmd_block = src.split("def run_upd_command(", 1)[1].split("def run_updates_thread(", 1)[0]
+        self.assertGreaterEqual(run_cmd_block.count("stdin=subprocess.DEVNULL"), 2)
+        run_thread_block = src.split("def run_updates_thread(", 1)[1].split("def on_updates_finished(", 1)[0]
+        self.assertIn("sadeem_box_container_exists()", run_thread_block)
+        self.assertIn("finally:", run_thread_block)
+        self.assertIn("on_updates_finished", run_thread_block.split("finally:", 1)[1])
 
 
 if __name__ == "__main__":

@@ -50,6 +50,7 @@ export class IntellihideController {
         this._triggerHovered = false;
         this._currentHidden = false;
         this._currentNear = false;
+        this._triggerDestroyId = 0;
         this._destroyed = false;
 
         // 3px Wayland-safe edge trigger shown ONLY while bar is hidden so bar clicks are never intercepted
@@ -65,9 +66,29 @@ export class IntellihideController {
             affectsStruts: false,
             trackFullscreen: true,
         });
+        this._triggerDestroyId = this._trigger.connect('destroy', () => {
+            this._triggerDestroyId = 0;
+            this._destroyed = true;
+            this._stopPointerPoll();
+            this._cancelLeaveGrace();
+            this._cancelTriggerRestore();
+            if (this._evalTimerId) {
+                try {
+                    GLib.source_remove(this._evalTimerId);
+                } catch (_e) {}
+                this._evalTimerId = 0;
+            }
+            this._trigger = null;
+        });
 
         this._connectSignals();
         this.update(true);
+    }
+
+    _isAlive() {
+        return !this._destroyed &&
+            Boolean(this._trigger && !this._trigger.is_destroyed?.()) &&
+            Boolean(this._barContainer && !this._barContainer._destroyed && !this._barContainer.chromeActor?.is_destroyed?.());
     }
 
     _isIdleDisabled() {
@@ -170,10 +191,10 @@ export class IntellihideController {
     }
 
     _startPointerPoll() {
-        if (this._destroyed || this._pointerPollId || this._visMode === 'always' || this._currentHidden)
+        if (!this._isAlive() || this._pointerPollId || this._visMode === 'always' || this._currentHidden)
             return;
         this._pointerPollId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => {
-            if (this._destroyed || this._visMode === 'always' || this._currentHidden) {
+            if (!this._isAlive() || this._visMode === 'always' || this._currentHidden) {
                 this._pointerPollId = 0;
                 return GLib.SOURCE_REMOVE;
             }
@@ -201,8 +222,10 @@ export class IntellihideController {
     }
 
     _syncTriggerState(immediate = false) {
-        if (!this._trigger || this._destroyed)
+        if (!this._isAlive()) {
+            this._cancelTriggerRestore();
             return;
+        }
         const mon = this._getMonitor();
         // Show trigger ONLY when bar is currently hidden in an autohide/dodge mode and monitor is NOT fullscreen
         if (!mon || Boolean(mon.inFullscreen) || this._visMode === 'always' || !this._currentHidden) {
@@ -212,7 +235,7 @@ export class IntellihideController {
         }
 
         const applyTrigger = () => {
-            if (!this._trigger || this._destroyed || this._visMode === 'always' || !this._currentHidden)
+            if (!this._isAlive() || this._visMode === 'always' || !this._currentHidden)
                 return;
             const curMon = this._getMonitor();
             if (!curMon || Boolean(curMon.inFullscreen)) {
@@ -244,7 +267,7 @@ export class IntellihideController {
 
     _connectSignals() {
         const onHoverChanged = () => {
-            if (this._visMode === 'always')
+            if (!this._isAlive() || this._visMode === 'always')
                 return;
             if (Boolean(this._getMonitor()?.inFullscreen)) {
                 this._barHovered = false;
@@ -375,11 +398,11 @@ export class IntellihideController {
     }
 
     _scheduleEval() {
-        if (this._destroyed || this._isIdleDisabled() || this._evalTimerId)
+        if (!this._isAlive() || this._isIdleDisabled() || this._evalTimerId)
             return;
         this._evalTimerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 120, () => {
             this._evalTimerId = 0;
-            if (!this._destroyed)
+            if (this._isAlive())
                 this._evaluate();
             return GLib.SOURCE_REMOVE;
         });
@@ -404,7 +427,7 @@ export class IntellihideController {
     }
 
     _evaluate(allowHideNow = false) {
-        if (this._destroyed)
+        if (!this._isAlive())
             return;
 
         const isInitialEval = !this._hasEvaluated;
@@ -561,11 +584,18 @@ export class IntellihideController {
         this._signals = [];
 
         if (this._trigger) {
+            if (this._triggerDestroyId && !this._trigger.is_destroyed?.()) {
+                try {
+                    this._trigger.disconnect(this._triggerDestroyId);
+                } catch (_e) {}
+            }
+            this._triggerDestroyId = 0;
             try {
                 Main.layoutManager?.removeChrome(this._trigger);
             } catch (_e) {}
             try {
-                this._trigger.destroy();
+                if (!this._trigger.is_destroyed?.())
+                    this._trigger.destroy();
             } catch (_e) {}
             this._trigger = null;
         }

@@ -51,6 +51,7 @@ export class BarContainer {
         this._cachedStyleCtx = null;
         this._lastRegionState = null;
         this._lastScrollUs = 0;
+        this._chromeDestroyId = 0;
         this._destroyed = false;
 
         this._ifaceSettings = null;
@@ -211,6 +212,14 @@ export class BarContainer {
         return this._chrome;
     }
 
+    _isAlive() {
+        return !this._destroyed &&
+            Boolean(this._chrome && !this._chrome.is_destroyed?.()) &&
+            Boolean(this._rootRow && !this._rootRow.is_destroyed?.()) &&
+            Boolean(this._appsIsland && !this._appsIsland.is_destroyed?.()) &&
+            Boolean(this._systemIsland && !this._systemIsland.is_destroyed?.());
+    }
+
     _getMonitor() {
         const lm = Main.layoutManager;
         if (!lm)
@@ -268,6 +277,20 @@ export class BarContainer {
             });
             this._signals.push({ obj: slot, id: addId }, { obj: slot, id: remId });
         }
+        if (this._chrome) {
+            this._chromeDestroyId = this._chrome.connect('destroy', () => {
+                this._chromeDestroyId = 0;
+                this._destroyed = true;
+                if (this._regionsIdleId) {
+                    try {
+                        GLib.source_remove(this._regionsIdleId);
+                    } catch (_e) {}
+                    this._regionsIdleId = 0;
+                }
+                this._setUnredirectInhibited(false);
+                this._chrome = null;
+            });
+        }
     }
 
     _hasVisibleChildren(box) {
@@ -278,7 +301,7 @@ export class BarContainer {
     }
 
     _syncSystemSeparators() {
-        if (this._destroyed)
+        if (!this._isAlive())
             return;
         const hasTray = this._hasVisibleChildren(this._trayExtBox);
         const hasDate = this._hasVisibleChildren(this._dateSlot);
@@ -307,7 +330,7 @@ export class BarContainer {
         }
         this._regionsIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             this._regionsIdleId = 0;
-            if (this._destroyed || !this._chrome)
+            if (!this._isAlive())
                 return GLib.SOURCE_REMOVE;
 
             const tracked = this._findChromeRecord();
@@ -339,7 +362,7 @@ export class BarContainer {
     }
 
     _applySurfaceStylesOnly() {
-        if (this._destroyed || !this._cachedStyleCtx)
+        if (!this._isAlive() || !this._cachedStyleCtx)
             return;
         const c = this._cachedStyleCtx;
         const opacity = this._settings.get_double('opacity');
@@ -383,7 +406,7 @@ export class BarContainer {
     }
 
     updateOpacityOnly() {
-        if (this._destroyed)
+        if (!this._isAlive())
             return;
         if (!this._cachedStyleCtx) {
             this._applyVisualStyle();
@@ -393,7 +416,7 @@ export class BarContainer {
     }
 
     _applyVisualStyle() {
-        if (this._destroyed)
+        if (!this._isAlive())
             return;
 
         const layoutMode = this._settings.get_string('layout-mode');
@@ -468,6 +491,8 @@ export class BarContainer {
     }
 
     _positionChrome(layoutMode, position, floating, barHeight, pad) {
+        if (!this._isAlive())
+            return;
         const mon = this._getMonitor();
         if (!mon)
             return;
@@ -584,7 +609,7 @@ export class BarContainer {
     }
 
     setVisibilityMode(visMode) {
-        if (this._destroyed)
+        if (!this._isAlive())
             return;
         this._visibilityMode = visMode || 'always';
         const wantsStruts = this._visibilityMode === 'always';
@@ -608,7 +633,7 @@ export class BarContainer {
     }
 
     setHiddenState(hidden) {
-        if (this._destroyed)
+        if (!this._isAlive())
             return;
         const nextHidden = Boolean(hidden) && this._visibilityMode !== 'always';
         if (nextHidden === this._isBarHidden)
@@ -628,7 +653,9 @@ export class BarContainer {
                 duration: 180,
                 mode: Clutter.AnimationMode.EASE_OUT_QUAD,
                 onComplete: () => {
-                    if (!this._destroyed && this._isBarHidden) {
+                    if (!this._isAlive())
+                        return;
+                    if (this._isBarHidden) {
                         this._rootRow.visible = false;
                         this._setUnredirectInhibited(false);
                     }
@@ -644,7 +671,9 @@ export class BarContainer {
                 duration: 180,
                 mode: Clutter.AnimationMode.EASE_OUT_QUAD,
                 onComplete: () => {
-                    if (!this._destroyed && !this._isBarHidden)
+                    if (!this._isAlive())
+                        return;
+                    if (!this._isBarHidden)
                         this._chrome?.queue_redraw?.();
                 },
             });
@@ -653,15 +682,17 @@ export class BarContainer {
 
     setWindowNear(isNear) {
         const nextNear = Boolean(isNear);
-        if (nextNear === this._isWindowNear || this._destroyed)
+        if (nextNear === this._isWindowNear || !this._isAlive())
             return;
         this._isWindowNear = nextNear;
         this.updateOpacityOnly();
     }
 
     getRestingBarRect() {
+        if (!this._isAlive())
+            return null;
         const mon = this._getMonitor();
-        if (!mon || !this._chrome)
+        if (!mon)
             return null;
         if (!this._cachedRestingRect)
             this._applyVisualStyle();
@@ -710,7 +741,7 @@ export class BarContainer {
     }
 
     updateLayout() {
-        if (this._destroyed)
+        if (!this._isAlive())
             return;
 
         const layoutMode = this._settings.get_string('layout-mode');
@@ -786,11 +817,18 @@ export class BarContainer {
         this._signals = [];
 
         if (this._chrome) {
+            if (this._chromeDestroyId && !this._chrome.is_destroyed?.()) {
+                try {
+                    this._chrome.disconnect(this._chromeDestroyId);
+                } catch (_e) {}
+            }
+            this._chromeDestroyId = 0;
             try {
                 Main.layoutManager?.removeChrome(this._chrome);
             } catch (_e) {}
             try {
-                this._chrome.destroy();
+                if (!this._chrome.is_destroyed?.())
+                    this._chrome.destroy();
             } catch (_e) {}
             this._chrome = null;
         }
