@@ -1,2 +1,0 @@
-#!/usr/bin/env bash
-exec /usr/bin/python3 /usr/share/sadeem-ai-manager/app.py "$@"
