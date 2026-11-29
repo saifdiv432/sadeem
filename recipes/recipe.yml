@@ -274,20 +274,26 @@ modules:
         done
 
   # ============================================================================
-  # 3.5 STANDALONE SADEEM APPS (RPM RELEASES)
+  # 3.5 STANDALONE SADEEM APPS & PACKAGES (RPM RELEASES)
   # Installed from independent GitHub Release RPM packages
   # ============================================================================
   - type: script
     snippets:
       - |
         dnf install -y --nogpgcheck \
+          `# Shared desktop-agnostic system tools & apps (Silverblue & Kinoite)` \
+          https://github.com/saifdiv432/sadeem-atomic-tools/releases/download/v1.0.0/sadeem-atomic-tools-1.0.0-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-system/releases/download/v1.0.0/sadeem-system-1.0.0-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-video/releases/download/v1.0.0/sadeem-video-1.0.0-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-video-editor/releases/download/v1.0.0/sadeem-video-editor-1.0.0-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-gallery/releases/download/v1.0.0/sadeem-gallery-1.0.0-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-capture/releases/download/v1.0.0/sadeem-capture-1.0.0-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-ai-manager/releases/download/v1.0.0/sadeem-ai-manager-1.0.0-1.noarch.rpm \
           https://github.com/saifdiv432/rumman/releases/download/v1.0.0/rumman-1.0.0-1.noarch.rpm \
-          https://github.com/saifdiv432/rumman/releases/download/v1.0.0/rumman-gnome-helper-1.0.0-1.noarch.rpm
+          `# GNOME Shell extensions & helpers (Silverblue only; omit for Kinoite)` \
+          https://github.com/saifdiv432/rumman/releases/download/v1.0.0/rumman-gnome-helper-1.0.0-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-bar/releases/download/v1.0.0/sadeem-bar-1.0.0-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-menu/releases/download/v1.0.0/sadeem-menu-1.0.0-1.noarch.rpm
 
   # ============================================================================
   # 4. SADEEM SYSTEM FILES & ASSETS
@@ -353,7 +359,7 @@ modules:
 
         mkdir -p /usr/lib/systemd/user/timers.target.wants && ln -sf ../sadeem-housekeeping.timer /usr/lib/systemd/user/timers.target.wants/sadeem-housekeeping.timer && ln -sf ../sadeem-updater-check.timer /usr/lib/systemd/user/timers.target.wants/sadeem-updater-check.timer || true
         rm -f /usr/share/applications/sadeem-system.desktop /usr/share/applications/sadeem-welcome.desktop /etc/xdg/autostart/sadeem-welcome.desktop || true
-        chmod +x /usr/bin/sadeem-colors /usr/bin/sadeem-windows-exe-handler /usr/libexec/sadeem-exe-binfmt-wrapper /usr/bin/sadeem-welcome /usr/bin/sadeem-updater /usr/bin/sadeem-uninstaller /usr/bin/sadeem-accent-watcher /usr/bin/sadeem-init-sandbox /usr/bin/sadeem-pkg-installer /usr/bin/sadeem-system /usr/bin/sadeem-housekeeping /usr/bin/zapfast /usr/bin/misterdownloadmanager* /usr/share/zapfast/zapfast /etc/skel/.var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts/misterdownloadmanager-flatpak-bridge || true
+        chmod +x /usr/bin/sadeem-colors /usr/bin/sadeem-welcome /usr/bin/sadeem-accent-watcher /usr/bin/zapfast /usr/bin/misterdownloadmanager* /usr/share/zapfast/zapfast /etc/skel/.var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts/misterdownloadmanager-flatpak-bridge || true
 
   # ============================================================================
   # 5. FINAL BOOT CONFIGURATION

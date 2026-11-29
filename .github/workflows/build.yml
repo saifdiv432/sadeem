@@ -122,17 +122,7 @@ jobs:
       - name: Run headless Ubuntu-compatible unit tests
         run: |
           xvfb-run -a env GDK_BACKEND=x11 GSK_RENDERER=cairo python3 -B -m unittest \
-            tests.test_sadeem_system \
-            tests.test_sadeem_windows_handler \
-            tests.test_sadeem_menu.TestSadeemMenuTileBoard.test_metadata_json_and_extension_files \
-            tests.test_sadeem_menu.TestSadeemMenuTileBoard.test_gsettings_schema_strict_compile_and_defaults \
-            tests.test_sadeem_menu.TestSadeemMenuTileBoard.test_i18n_ten_languages_and_used_keys \
-            tests.test_sadeem_menu.TestSadeemMenuTileBoard.test_unified_2d_board_geometry_slots_and_hit_testing_in_gjs \
-            tests.test_sadeem_menu.TestSadeemMenuTileBoard.test_unified_board_appdata_groups_filter_and_search_in_gjs \
-            tests.test_sadeem_menu.TestSadeemMenuTileBoard.test_extension_app_data_manager_signature_and_open_resilience \
-            tests.test_sadeem_menu.TestSadeemMenuTileBoard.test_rtl_live_resize_board_anchoring_and_dnd_in_gjs \
-            tests.test_sadeem_menu.TestSadeemMenuTileBoard.test_sadeem_system_menu_settings_page_and_translations \
-            tests.test_sadeem_menu.TestSadeemMenuTileBoard.test_distro_defaults_replace_arcmenu_with_sadeem_menu \
+            tests.test_sadeem_distro_defaults \
             -v
 
   bluebuild:
