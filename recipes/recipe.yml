@@ -277,9 +277,11 @@ modules:
   # 3.5 STANDALONE SADEEM APPS (RPM RELEASES)
   # Installed from independent GitHub Release RPM packages
   # ============================================================================
-  - type: rpm-ostree
-    install:
-      - https://github.com/saifdiv432/sadeem-video/releases/download/v1.0.0/sadeem-video-1.0.0-1.noarch.rpm
+  - type: script
+    snippets:
+      - |
+        dnf install -y --nogpgcheck \
+          https://github.com/saifdiv432/sadeem-video/releases/download/v1.0.0/sadeem-video-1.0.0-1.noarch.rpm
 
   # ============================================================================
   # 4. SADEEM SYSTEM FILES & ASSETS
