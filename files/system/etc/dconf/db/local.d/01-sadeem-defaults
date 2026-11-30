@@ -15,7 +15,7 @@ picture-options='zoom'
 
 [org/gnome/shell]
 disable-user-extensions=false
-enabled-extensions=['adwaita-lock-clock@saifeldin.osama', 'rumman-helper@rumman.app', 'sadeem-menu@sadeem.os', 'clipboard-indicator@tudmotu.com', 'sadeem-bar@sadeem.os', 'emoji-copy@felipeftn', 'sadeem-desktop-helper@sadeem.os', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'light-style@gnome-shell-extensions.gcampax.github.com']
+enabled-extensions=['sadeem-bar@sadeem.os', 'sadeem-menu@sadeem.os', 'sadeem-desktop-helper@sadeem.os', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'light-style@gnome-shell-extensions.gcampax.github.com', 'adwaita-lock-clock@saifeldin.osama', 'rumman-helper@rumman.app', 'clipboard-indicator@tudmotu.com', 'emoji-copy@felipeftn']
 
 [org/gnome/shell/extensions/user-theme]
 name='Sadeem-Burgundy'
