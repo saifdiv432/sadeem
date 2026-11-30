@@ -33,7 +33,7 @@ class TestSadeemDistroDefaults(unittest.TestCase):
         for pkg in (
             "sadeem-atomic-tools-1.0.0-1.noarch.rpm",
             "sadeem-system-1.0.0-1.noarch.rpm",
-            "sadeem-bar-1.0.0-1.noarch.rpm",
+            "sadeem-bar-1.0.1-1.noarch.rpm",
             "sadeem-menu-1.0.0-1.noarch.rpm",
         ):
             self.assertIn(pkg, recipe)
@@ -87,6 +87,32 @@ class TestSadeemDistroDefaults(unittest.TestCase):
             "files/system/usr/share/gnome-shell/extensions/emoji-copy@felipeftn/metadata.json",
         ):
             self.assertTrue(os.path.exists(os.path.join(REPO_ROOT, rel)), f"Excluded file missing: {rel}")
+
+
+    def test_adwaita_lock_clock_disposal_and_timer_safety(self):
+        ext_path = os.path.join(
+            REPO_ROOT,
+            "files/system/usr/share/gnome-shell/extensions/adwaita-lock-clock@saifeldin.osama/extension.js",
+        )
+        with open(ext_path, "r", encoding="utf-8") as f:
+            src = f.read()
+
+        self.assertIn("_isWidgetAlive(", src)
+        self.assertIn("is_destroyed", src)
+        self.assertIn("_clearLockUiRefs()", src)
+        self.assertIn("_cancelAlignIdle()", src)
+        self.assertIn("_weatherGeneration", src)
+        self.assertIn("clockBox.connect('destroy'", src)
+
+        date_fn = src.split("_updateDateUI()", 1)[1].split("_httpGetJson(", 1)[0]
+        self.assertIn("_isWidgetAlive(this._lblWeekday)", date_fn)
+        self.assertIn("_isWidgetAlive(this._lblGregorian)", date_fn)
+        self.assertIn("_isWidgetAlive(this._lblSecondaryDate)", date_fn)
+        self.assertIn("_isWidgetAlive(this._calRow)", date_fn)
+
+        weather_fn = src.split("_updateWeatherUI()", 1)[1].split("_getMoonPhaseKey(", 1)[0]
+        self.assertIn("_isWidgetAlive(this._lblCurrentTemp)", weather_fn)
+        self.assertIn("_isWidgetAlive(this._yesterdayRow)", weather_fn)
 
 
 if __name__ == "__main__":

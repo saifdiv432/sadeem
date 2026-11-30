@@ -222,6 +222,8 @@ const MONTHS_STANDARD = ['يناير', 'فبراير', 'مارس', 'أبريل',
 
 export default class AdwaitaLockClockExtension extends Extension {
     enable() {
+        this._enabled = true;
+        this._weatherGeneration = 0;
         this._settings = this.getSettings();
         this._interfaceSettings = new Gio.Settings({ schema_id: 'org.gnome.desktop.interface' });
 
@@ -231,6 +233,7 @@ export default class AdwaitaLockClockExtension extends Extension {
 
         this._httpSession = new Soup.Session({ timeout: 10 });
         this._customShell = null;
+        this._clockCanvas = null;
         this._infoRect = null;
         this._patchedDialog = null;
         this._clockTimerId = null;
@@ -239,10 +242,12 @@ export default class AdwaitaLockClockExtension extends Extension {
         this._alignIdleId = null;
         this._signalIds = [];
         this._dialogSignals = [];
+        this._clearLockUiRefs();
 
         this._tryPatchUnlockDialog();
 
         const settingsId = this._settings.connect('changed', (settings, key) => {
+            if (!this._enabled) return;
             if (key.startsWith('manual-') || key === 'location-mode') {
                 this._fetchGeoAndWeather();
             } else if (key === 'show-seconds') {
@@ -254,18 +259,30 @@ export default class AdwaitaLockClockExtension extends Extension {
 
         for (const sigName of ['changed::color-scheme', 'changed::gtk-theme', 'changed::accent-color']) {
             try {
-                const id = this._interfaceSettings.connect(sigName, () => this._applyCustomizations());
+                const id = this._interfaceSettings.connect(sigName, () => {
+                    if (this._enabled)
+                        this._applyCustomizations();
+                });
                 this._signalIds.push({ obj: this._interfaceSettings, id });
             } catch (e) {}
         }
 
         if (Main.sessionMode) {
-            const id = Main.sessionMode.connect('updated', () => this._tryPatchUnlockDialog());
+            const id = Main.sessionMode.connect('updated', () => {
+                if (this._enabled)
+                    this._tryPatchUnlockDialog();
+            });
             this._signalIds.push({ obj: Main.sessionMode, id });
         }
         if (Main.screenShield) {
-            const id1 = Main.screenShield.connect('active-changed', () => this._tryPatchUnlockDialog());
-            const id2 = Main.screenShield.connect('locked-changed', () => this._tryPatchUnlockDialog());
+            const id1 = Main.screenShield.connect('active-changed', () => {
+                if (this._enabled)
+                    this._tryPatchUnlockDialog();
+            });
+            const id2 = Main.screenShield.connect('locked-changed', () => {
+                if (this._enabled)
+                    this._tryPatchUnlockDialog();
+            });
             this._signalIds.push({ obj: Main.screenShield, id: id1 });
             this._signalIds.push({ obj: Main.screenShield, id: id2 });
         }
@@ -274,13 +291,20 @@ export default class AdwaitaLockClockExtension extends Extension {
 
         this._fetchGeoAndWeather();
         this._weatherTimerId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1800, () => {
+            if (!this._enabled) {
+                this._weatherTimerId = null;
+                return GLib.SOURCE_REMOVE;
+            }
             this._fetchGeoAndWeather();
             return GLib.SOURCE_CONTINUE;
         });
     }
 
     disable() {
-        for (const sig of this._signalIds) {
+        this._enabled = false;
+        this._weatherGeneration = (this._weatherGeneration || 0) + 1;
+
+        for (const sig of this._signalIds || []) {
             if (sig.obj && sig.id) {
                 try { sig.obj.disconnect(sig.id); } catch (e) {}
             }
@@ -288,34 +312,70 @@ export default class AdwaitaLockClockExtension extends Extension {
         this._signalIds = [];
 
         this._disconnectDialogSignals();
+        this._cancelAlignIdle();
 
-        if (this._alignIdleId) {
-            GLib.source_remove(this._alignIdleId);
-            this._alignIdleId = null;
-        }
         if (this._clockTimerId) {
-            GLib.source_remove(this._clockTimerId);
+            try { GLib.source_remove(this._clockTimerId); } catch (_e) {}
             this._clockTimerId = null;
         }
         if (this._weatherTimerId) {
-            GLib.source_remove(this._weatherTimerId);
+            try { GLib.source_remove(this._weatherTimerId); } catch (_e) {}
             this._weatherTimerId = null;
         }
-        if (this._holdTimerId) {
-            GLib.source_remove(this._holdTimerId);
-            this._holdTimerId = null;
-        }
+        this._cancelDateHold();
         if (this._httpSession) {
-            this._httpSession.abort();
+            try { this._httpSession.abort(); } catch (_e) {}
             this._httpSession = null;
         }
         this._restoreUnlockDialog();
+        this._clearLockUiRefs();
         this._settings = null;
         this._interfaceSettings = null;
     }
 
+    _isWidgetAlive(widget) {
+        return Boolean(widget && (typeof widget.is_destroyed !== 'function' || !widget.is_destroyed()));
+    }
+
+    _cancelAlignIdle() {
+        if (this._alignIdleId) {
+            try { GLib.source_remove(this._alignIdleId); } catch (_e) {}
+            this._alignIdleId = null;
+        }
+    }
+
+    _clearLockUiRefs() {
+        this._cancelAlignIdle();
+        this._cancelDateHold();
+        this._disconnectDialogSignals();
+        this._customShell = null;
+        this._clockCanvas = null;
+        this._infoRect = null;
+        this._weatherSection = null;
+        this._lblCurrentTemp = null;
+        this._iconMainWeather = null;
+        this._lblCityStatusSub = null;
+        this._lblHiLo = null;
+        this._yesterdayRow = null;
+        this._lblYesterdayText = null;
+        this._lblYesterdayVal = null;
+        this._metricsBar = null;
+        this._metricWidgets = null;
+        this._forecastRow = null;
+        this._forecastWidgets = null;
+        this._sectionDivider = null;
+        this._dateSection = null;
+        this._lblWeekday = null;
+        this._weekdayStrip = null;
+        this._weekdayChips = null;
+        this._calRow = null;
+        this._lblGregorian = null;
+        this._lblDateSep = null;
+        this._lblSecondaryDate = null;
+    }
+
     _disconnectDialogSignals() {
-        for (const sig of this._dialogSignals) {
+        for (const sig of this._dialogSignals || []) {
             if (sig.obj && sig.id) {
                 try { sig.obj.disconnect(sig.id); } catch (e) {}
             }
@@ -325,11 +385,16 @@ export default class AdwaitaLockClockExtension extends Extension {
 
     _restartClockTimer() {
         if (this._clockTimerId) {
-            GLib.source_remove(this._clockTimerId);
+            try { GLib.source_remove(this._clockTimerId); } catch (_e) {}
             this._clockTimerId = null;
         }
+        if (!this._enabled) return;
         const intervalSec = (this._settings && !this._settings.get_boolean('show-seconds')) ? 5 : 1;
         this._clockTimerId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, intervalSec, () => {
+            if (!this._enabled) {
+                this._clockTimerId = null;
+                return GLib.SOURCE_REMOVE;
+            }
             if (Main.screenShield && !Main.screenShield._dialog) {
                 if (this._patchedDialog || this._customShell || this._clockCanvas)
                     this._restoreUnlockDialog();
@@ -339,7 +404,7 @@ export default class AdwaitaLockClockExtension extends Extension {
             } else {
                 this._syncAuthPromptIsolation();
             }
-            if (this._clockCanvas && this._customShell) {
+            if (this._isWidgetAlive(this._clockCanvas) && this._isWidgetAlive(this._customShell)) {
                 try {
                     if (this._clockCanvas.visible)
                         this._clockCanvas.queue_repaint();
@@ -493,18 +558,18 @@ export default class AdwaitaLockClockExtension extends Extension {
     }
 
     _syncAuthPromptIsolation() {
-        if (!this._patchedDialog || !this._customShell) return;
+        if (!this._enabled || !this._patchedDialog || !this._isWidgetAlive(this._customShell)) return;
         const clockBox = this._patchedDialog._clock;
-        if (!clockBox) return;
+        if (!this._isWidgetAlive(clockBox)) return;
 
-        if (clockBox._hint) {
+        if (this._isWidgetAlive(clockBox._hint)) {
             clockBox._hint.opacity = 0;
             clockBox._hint.height = 0;
             clockBox._hint.hide();
         }
 
         const promptBox = this._patchedDialog._promptBox;
-        const promptActive = (promptBox && promptBox.visible && promptBox.opacity > 10) ||
+        const promptActive = (this._isWidgetAlive(promptBox) && promptBox.visible && promptBox.opacity > 10) ||
                              (!clockBox.visible) ||
                              (clockBox.opacity < 200);
 
@@ -522,7 +587,7 @@ export default class AdwaitaLockClockExtension extends Extension {
     }
 
     _scheduleAlign() {
-        if (this._alignIdleId) return;
+        if (!this._enabled || !this._isWidgetAlive(this._customShell) || this._alignIdleId) return;
         this._alignIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             this._alignIdleId = null;
             this._alignToScreenTarget();
@@ -531,14 +596,14 @@ export default class AdwaitaLockClockExtension extends Extension {
     }
 
     _alignToScreenTarget() {
-        if (!this._customShell || !this._customShell.mapped || !this._customShell.visible) return;
+        if (!this._enabled || !this._isWidgetAlive(this._customShell) || !this._customShell.mapped || !this._customShell.visible) return;
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor) return;
 
-        const anchorActor = (this._infoRect && this._infoRect.visible)
+        const anchorActor = (this._isWidgetAlive(this._infoRect) && this._infoRect.visible)
             ? this._infoRect
             : this._clockCanvas;
-        if (!anchorActor || !anchorActor.visible) return;
+        if (!this._isWidgetAlive(anchorActor) || !anchorActor.visible) return;
 
         const [, anchorY] = anchorActor.get_transformed_position();
         const [, anchorH] = anchorActor.get_transformed_size();
@@ -561,11 +626,12 @@ export default class AdwaitaLockClockExtension extends Extension {
     }
 
     _tryPatchUnlockDialog() {
+        if (!this._enabled) return;
         const shield = Main.screenShield;
         if (!shield || !shield._dialog || !shield._dialog._clock) return;
 
         const dialog = shield._dialog;
-        if (this._patchedDialog === dialog && this._customShell) {
+        if (this._patchedDialog === dialog && this._isWidgetAlive(this._customShell)) {
             this._syncAuthPromptIsolation();
             this._scheduleAlign();
             return;
@@ -586,6 +652,14 @@ export default class AdwaitaLockClockExtension extends Extension {
         this._buildCustomLockUI();
         clockBox.insert_child_at_index(this._customShell, 0);
 
+        const clockDestroyId = clockBox.connect('destroy', () => {
+            if (this._patchedDialog === dialog) {
+                this._patchedDialog = null;
+                this._clearLockUiRefs();
+            }
+        });
+        this._dialogSignals.push({ obj: clockBox, id: clockDestroyId });
+
         for (const prop of ['notify::visible', 'notify::opacity']) {
             const id = clockBox.connect(prop, () => this._syncAuthPromptIsolation());
             this._dialogSignals.push({ obj: clockBox, id });
@@ -601,31 +675,29 @@ export default class AdwaitaLockClockExtension extends Extension {
     }
 
     _restoreUnlockDialog() {
-        this._disconnectDialogSignals();
         const shell = this._customShell;
-        this._customShell = null;
-        this._clockCanvas = null;
-        this._infoRect = null;
-        if (shell) {
+        const dialog = this._patchedDialog;
+        this._patchedDialog = null;
+        this._clearLockUiRefs();
+        if (this._isWidgetAlive(shell)) {
             try { shell.destroy(); } catch (_e) {}
         }
-        if (this._patchedDialog && this._patchedDialog._clock) {
-            const clockBox = this._patchedDialog._clock;
+        if (dialog && this._isWidgetAlive(dialog._clock)) {
+            const clockBox = dialog._clock;
             try {
-                if (clockBox._time) clockBox._time.show();
-                if (clockBox._date) clockBox._date.show();
-                if (clockBox._hint) {
+                if (this._isWidgetAlive(clockBox._time)) clockBox._time.show();
+                if (this._isWidgetAlive(clockBox._date)) clockBox._date.show();
+                if (this._isWidgetAlive(clockBox._hint)) {
                     clockBox._hint.opacity = 255;
                     clockBox._hint.height = -1;
                     clockBox._hint.show();
                 }
             } catch (_e) {}
         }
-        this._patchedDialog = null;
     }
 
     _forceLtrLabel(label) {
-        if (!label) return;
+        if (!this._isWidgetAlive(label)) return;
         label.set_text_direction(Clutter.TextDirection.LTR);
         if (label.clutter_text) {
             label.clutter_text.set_text_direction(Clutter.TextDirection.LTR);
@@ -635,10 +707,10 @@ export default class AdwaitaLockClockExtension extends Extension {
     _buildCustomLockUI() {
         if (this._customShell) {
             const oldShell = this._customShell;
-            this._customShell = null;
-            this._clockCanvas = null;
-            this._infoRect = null;
-            try { oldShell.destroy(); } catch (_e) {}
+            this._clearLockUiRefs();
+            if (this._isWidgetAlive(oldShell)) {
+                try { oldShell.destroy(); } catch (_e) {}
+            }
         }
 
         const customShell = new St.BoxLayout({
@@ -647,18 +719,18 @@ export default class AdwaitaLockClockExtension extends Extension {
             x_align: Clutter.ActorAlign.CENTER,
         });
         this._customShell = customShell;
-        customShell.connect('destroy', () => {
+        const shellDestroyId = customShell.connect('destroy', () => {
             if (this._customShell === customShell) {
-                this._customShell = null;
-                this._clockCanvas = null;
-                this._infoRect = null;
                 this._patchedDialog = null;
-                this._disconnectDialogSignals();
+                this._clearLockUiRefs();
             }
         });
+        this._dialogSignals.push({ obj: customShell, id: shellDestroyId });
 
-        this._customShell.connect('notify::mapped', () => this._scheduleAlign());
-        this._customShell.connect('notify::allocation', () => this._scheduleAlign());
+        const mappedId = this._customShell.connect('notify::mapped', () => this._scheduleAlign());
+        const allocId = this._customShell.connect('notify::allocation', () => this._scheduleAlign());
+        this._dialogSignals.push({ obj: this._customShell, id: mappedId });
+        this._dialogSignals.push({ obj: this._customShell, id: allocId });
 
         const clockCanvas = new St.DrawingArea({
             style_class: 'adw-clock-frame',
@@ -667,11 +739,13 @@ export default class AdwaitaLockClockExtension extends Extension {
             x_align: Clutter.ActorAlign.CENTER,
         });
         this._clockCanvas = clockCanvas;
-        clockCanvas.connect('destroy', () => {
+        const canvasDestroyId = clockCanvas.connect('destroy', () => {
             if (this._clockCanvas === clockCanvas)
                 this._clockCanvas = null;
         });
-        this._clockCanvas.connect('repaint', area => this._drawAnalogClock(area));
+        const repaintId = this._clockCanvas.connect('repaint', area => this._drawAnalogClock(area));
+        this._dialogSignals.push({ obj: clockCanvas, id: canvasDestroyId });
+        this._dialogSignals.push({ obj: clockCanvas, id: repaintId });
         this._customShell.add_child(this._clockCanvas);
 
         this._infoRect = new St.BoxLayout({
@@ -921,18 +995,23 @@ export default class AdwaitaLockClockExtension extends Extension {
         this._dateSection.add_child(this._weekdayStrip);
         this._dateSection.add_child(this._calRow);
 
-        this._dateSection.connect('button-press-event', () => {
+        const pressId = this._dateSection.connect('button-press-event', () => {
             this._startDateHold();
             return Clutter.EVENT_STOP;
         });
-        this._dateSection.connect('button-release-event', () => {
+        const releaseId = this._dateSection.connect('button-release-event', () => {
             this._cancelDateHold();
             return Clutter.EVENT_STOP;
         });
-        this._dateSection.connect('leave-event', () => {
+        const leaveId = this._dateSection.connect('leave-event', () => {
             this._cancelDateHold();
             return Clutter.EVENT_PROPAGATE;
         });
+        this._dialogSignals.push(
+            { obj: this._dateSection, id: pressId },
+            { obj: this._dateSection, id: releaseId },
+            { obj: this._dateSection, id: leaveId }
+        );
 
         this._infoRect.add_child(this._dateSection);
         this._customShell.add_child(this._infoRect);
@@ -940,9 +1019,10 @@ export default class AdwaitaLockClockExtension extends Extension {
 
     _startDateHold() {
         this._cancelDateHold();
+        if (!this._enabled || !this._isWidgetAlive(this._customShell)) return;
         this._holdTimerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 700, () => {
             this._holdTimerId = null;
-            if (this._settings) {
+            if (this._enabled && this._settings && this._isWidgetAlive(this._customShell)) {
                 const cur = this._settings.get_boolean('show-secondary-date');
                 this._settings.set_boolean('show-secondary-date', !cur);
             }
@@ -952,13 +1032,23 @@ export default class AdwaitaLockClockExtension extends Extension {
 
     _cancelDateHold() {
         if (this._holdTimerId) {
-            GLib.source_remove(this._holdTimerId);
+            try { GLib.source_remove(this._holdTimerId); } catch (_e) {}
             this._holdTimerId = null;
         }
     }
 
     _applyCustomizations() {
-        if (!this._customShell || !this._settings) return;
+        if (!this._enabled ||
+            !this._settings ||
+            !this._isWidgetAlive(this._customShell) ||
+            !this._isWidgetAlive(this._clockCanvas) ||
+            !this._isWidgetAlive(this._infoRect) ||
+            !this._isWidgetAlive(this._weatherSection) ||
+            !this._isWidgetAlive(this._dateSection) ||
+            !this._isWidgetAlive(this._sectionDivider) ||
+            !this._isWidgetAlive(this._lblCurrentTemp) ||
+            !this._isWidgetAlive(this._lblWeekday))
+            return;
 
         const scale = this._settings.get_int('ui-scale') / 100.0;
         const opacityPct = this._settings.get_int('card-opacity') / 100.0;
@@ -1108,6 +1198,7 @@ export default class AdwaitaLockClockExtension extends Extension {
     }
 
     _drawAnalogClock(area) {
+        if (!this._enabled || !this._isWidgetAlive(area)) return;
         const cr = area.get_context();
         const [width, height] = area.get_surface_size();
         const cx = width / 2;
@@ -1310,7 +1401,18 @@ export default class AdwaitaLockClockExtension extends Extension {
     }
 
     _updateWeatherUI() {
-        if (!this._lblCurrentTemp) return;
+        if (!this._enabled ||
+            !this._isWidgetAlive(this._customShell) ||
+            !this._isWidgetAlive(this._lblCurrentTemp) ||
+            !this._isWidgetAlive(this._iconMainWeather) ||
+            !this._isWidgetAlive(this._lblCityStatusSub) ||
+            !this._isWidgetAlive(this._lblHiLo) ||
+            !this._isWidgetAlive(this._yesterdayRow) ||
+            !this._isWidgetAlive(this._lblYesterdayText) ||
+            !this._isWidgetAlive(this._lblYesterdayVal) ||
+            !this._metricWidgets ||
+            !this._forecastWidgets)
+            return;
         const w = this._state.weather;
         const loc = this._getEffectiveLocation();
 
@@ -1437,7 +1539,15 @@ export default class AdwaitaLockClockExtension extends Extension {
     }
 
     _updateDateUI() {
-        if (!this._lblWeekday) return;
+        if (!this._enabled ||
+            !this._isWidgetAlive(this._customShell) ||
+            !this._isWidgetAlive(this._lblWeekday) ||
+            !this._isWidgetAlive(this._weekdayStrip) ||
+            !this._isWidgetAlive(this._lblGregorian) ||
+            !this._isWidgetAlive(this._lblSecondaryDate) ||
+            !this._isWidgetAlive(this._lblDateSep) ||
+            !this._isWidgetAlive(this._calRow))
+            return;
         const now = new Date();
         const loc = this._getEffectiveLocation();
         const cc = (loc.countryCode || 'EG').toUpperCase();
@@ -1465,7 +1575,8 @@ export default class AdwaitaLockClockExtension extends Extension {
                 const targetDow = (startDow + i) % 7;
                 const diffDays = targetDow - todayDow;
                 const refDate = new Date(now.getTime() + diffDays * 86400000);
-                const chip = this._weekdayChips[i];
+                const chip = this._weekdayChips?.[i];
+                if (!this._isWidgetAlive(chip)) continue;
                 chip.text = this._num(this._formatWeekday(refDate, nameFmt));
 
                 if (targetDow === todayDow) {
@@ -1574,10 +1685,13 @@ export default class AdwaitaLockClockExtension extends Extension {
     }
 
     async _fetchGeoAndWeather() {
-        const isManual = this._settings && this._settings.get_string('location-mode') === 'manual';
+        if (!this._enabled || !this._settings || !this._httpSession) return;
+        const gen = this._weatherGeneration;
+        const isManual = this._settings.get_string('location-mode') === 'manual';
 
         if (!isManual) {
             const geo = await this._httpGetJson('https://ipwho.is/');
+            if (!this._enabled || gen !== this._weatherGeneration) return;
             if (geo && geo.success !== false && geo.latitude && geo.longitude) {
                 this._state.lat = Number(geo.latitude);
                 this._state.lon = Number(geo.longitude);
@@ -1588,6 +1702,7 @@ export default class AdwaitaLockClockExtension extends Extension {
 
             const revUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${this._state.lat}&longitude=${this._state.lon}&localityLanguage=${this._langCode}`;
             const revGeo = await this._httpGetJson(revUrl);
+            if (!this._enabled || gen !== this._weatherGeneration) return;
             if (revGeo && (revGeo.city || revGeo.locality)) {
                 this._state.city = revGeo.city || revGeo.locality;
             }
@@ -1601,6 +1716,7 @@ export default class AdwaitaLockClockExtension extends Extension {
             `&past_days=1&forecast_days=4&timezone=auto`;
 
         const wJson = await this._httpGetJson(url);
+        if (!this._enabled || gen !== this._weatherGeneration) return;
         if (wJson && wJson.current && wJson.daily) {
             const nowHour = this._getNowInZone().h;
             let yesterdayTemp = wJson.current.temperature_2m;
