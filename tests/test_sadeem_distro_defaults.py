@@ -32,12 +32,18 @@ class TestSadeemDistroDefaults(unittest.TestCase):
 
         for pkg in (
             "sadeem-atomic-tools-1.0.1-1.noarch.rpm",
-            "sadeem-system-1.0.2-1.noarch.rpm",
+            "sadeem-system-2.0.0-1.noarch.rpm",
             "sadeem-store-1.0.1-1.noarch.rpm",
             "sadeem-bar-1.0.5-1.noarch.rpm",
             "sadeem-menu-1.0.2-1.noarch.rpm",
         ):
             self.assertIn(pkg, recipe)
+
+        self.assertIn("org.gnome.Settings.desktop", recipe)
+        self.assertIn("NoDisplay=true", recipe)
+        self.assertIn("Exec=/usr/bin/sadeem-system", recipe)
+        self.assertIn("DBusActivatable=false", recipe)
+        self.assertNotIn("- gnome-control-center", recipe)
 
         self.assertIn("- gnome-software", recipe)
         self.assertIn("- gnome-software-rpm-ostree", recipe)

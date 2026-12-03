@@ -277,7 +277,7 @@ modules:
         dnf install -y --nogpgcheck \
           `# Shared desktop-agnostic system tools & apps (Silverblue & Kinoite)` \
           https://github.com/saifdiv432/sadeem-atomic-tools/releases/download/v1.0.1/sadeem-atomic-tools-1.0.1-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-system/releases/download/v1.0.2/sadeem-system-1.0.2-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-system/releases/download/v2.0.0/sadeem-system-2.0.0-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-store/releases/download/v1.0.1/sadeem-store-1.0.1-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-video/releases/download/v1.0.1/sadeem-video-1.0.1-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-video-editor/releases/download/v1.0.1/sadeem-video-editor-1.0.1-1.noarch.rpm \
@@ -305,6 +305,20 @@ modules:
       - "glib-compile-schemas /usr/share/glib-2.0/schemas || true"
       - 'for d in /usr/share/gnome-shell/extensions/*/schemas; do if [ -d "$d" ]; then glib-compile-schemas "$d"; fi; done'
       - "dconf update"
+      - |
+        # Hide GNOME Settings from launcher while redirecting Quick Settings gear to Sadeem Settings
+        # Keep gnome-control-center installed so online-accounts & panel helpers remain available
+        if [ -f /usr/share/applications/org.gnome.Settings.desktop ]; then
+          sed -i 's|^Exec=.*|Exec=/usr/bin/sadeem-system|' /usr/share/applications/org.gnome.Settings.desktop
+          if grep -q '^DBusActivatable=' /usr/share/applications/org.gnome.Settings.desktop; then
+            sed -i 's|^DBusActivatable=.*|DBusActivatable=false|' /usr/share/applications/org.gnome.Settings.desktop
+          fi
+          if grep -q '^NoDisplay=' /usr/share/applications/org.gnome.Settings.desktop; then
+            sed -i 's|^NoDisplay=.*|NoDisplay=true|' /usr/share/applications/org.gnome.Settings.desktop
+          else
+            echo 'NoDisplay=true' >> /usr/share/applications/org.gnome.Settings.desktop
+          fi
+        fi
       - "update-desktop-database /usr/share/applications || true"
       - "chmod 644 /usr/share/sadeem/default-flatpaks.json 2>/dev/null || true"
       - |
