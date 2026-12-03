@@ -25,6 +25,8 @@ modules:
       - gnome-tour
       - firefox
       - firefox-langpacks
+      - gnome-software
+      - gnome-software-rpm-ostree
     install:
       # Hardware acceleration & codecs
       - libavcodec-freeworld
@@ -250,14 +252,6 @@ modules:
         save_snd("dialog-error.oga", samples)
         ' || true
 
-  # ============================================================================
-  # 3. EXTERNAL APPS INSTALLER
-  # Fetches latest ZapFast and Mister Download Manager binaries from GitHub releases
-  # ============================================================================
-  - type: script
-    scripts:
-      - install-external-apps.sh
-
   # Base image adjustments and cleanup
   - type: script
     snippets:
@@ -284,6 +278,7 @@ modules:
           `# Shared desktop-agnostic system tools & apps (Silverblue & Kinoite)` \
           https://github.com/saifdiv432/sadeem-atomic-tools/releases/download/v1.0.1/sadeem-atomic-tools-1.0.1-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-system/releases/download/v1.0.2/sadeem-system-1.0.2-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-store/releases/download/v1.0.0/sadeem-store-1.0.0-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-video/releases/download/v1.0.1/sadeem-video-1.0.1-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-video-editor/releases/download/v1.0.1/sadeem-video-editor-1.0.1-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-gallery/releases/download/v1.0.1/sadeem-gallery-1.0.1-1.noarch.rpm \
@@ -359,7 +354,7 @@ modules:
 
         mkdir -p /usr/lib/systemd/user/timers.target.wants && ln -sf ../sadeem-housekeeping.timer /usr/lib/systemd/user/timers.target.wants/sadeem-housekeeping.timer && ln -sf ../sadeem-updater-check.timer /usr/lib/systemd/user/timers.target.wants/sadeem-updater-check.timer || true
         rm -f /usr/share/applications/sadeem-system.desktop /usr/share/applications/sadeem-welcome.desktop /etc/xdg/autostart/sadeem-welcome.desktop || true
-        chmod +x /usr/bin/sadeem-colors /usr/bin/sadeem-welcome /usr/bin/sadeem-accent-watcher /usr/bin/zapfast /usr/bin/misterdownloadmanager* /usr/share/zapfast/zapfast /etc/skel/.var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts/misterdownloadmanager-flatpak-bridge || true
+        chmod +x /usr/bin/sadeem-colors /usr/bin/sadeem-welcome /usr/bin/sadeem-accent-watcher || true
 
   # ============================================================================
   # 5. FINAL BOOT CONFIGURATION

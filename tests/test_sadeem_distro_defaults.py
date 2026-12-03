@@ -33,10 +33,17 @@ class TestSadeemDistroDefaults(unittest.TestCase):
         for pkg in (
             "sadeem-atomic-tools-1.0.1-1.noarch.rpm",
             "sadeem-system-1.0.2-1.noarch.rpm",
+            "sadeem-store-1.0.0-1.noarch.rpm",
             "sadeem-bar-1.0.5-1.noarch.rpm",
             "sadeem-menu-1.0.1-1.noarch.rpm",
         ):
             self.assertIn(pkg, recipe)
+
+        self.assertIn("- gnome-software", recipe)
+        self.assertIn("- gnome-software-rpm-ostree", recipe)
+        self.assertNotIn("install-external-apps.sh", recipe)
+        self.assertNotIn("/usr/bin/zapfast", recipe)
+        self.assertNotIn("/usr/bin/misterdownloadmanager", recipe)
 
         for cfg_rel in (
             "files/system/etc/dconf/db/local.d/01-sadeem-defaults",
@@ -80,13 +87,22 @@ class TestSadeemDistroDefaults(unittest.TestCase):
         for rel in (
             "files/system/usr/bin/sadeem-welcome",
             "files/system/usr/bin/sadeem-colors",
-            "files/system/usr/bin/zapfast",
             "files/system/usr/share/sadeem/default-flatpaks.json",
             "files/system/usr/share/gnome-shell/extensions/adwaita-lock-clock@saifeldin.osama/metadata.json",
             "files/system/usr/share/gnome-shell/extensions/clipboard-indicator@tudmotu.com/metadata.json",
             "files/system/usr/share/gnome-shell/extensions/emoji-copy@felipeftn/metadata.json",
         ):
             self.assertTrue(os.path.exists(os.path.join(REPO_ROOT, rel)), f"Excluded file missing: {rel}")
+
+        for removed_rel in (
+            "files/scripts/install-external-apps.sh",
+            "files/system/usr/bin/zapfast",
+            "files/system/usr/share/zapfast",
+            "files/system/usr/share/misterdownloadmanager",
+            "files/system/usr/share/applications/zapfast.desktop",
+            "files/system/usr/share/applications/misterdownloadmanager.desktop",
+        ):
+            self.assertFalse(os.path.exists(os.path.join(REPO_ROOT, removed_rel)), f"Legacy app file still present: {removed_rel}")
 
 
     def test_adwaita_lock_clock_disposal_and_timer_safety(self):
