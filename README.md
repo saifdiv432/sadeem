@@ -80,7 +80,7 @@ Sadeem's native applications are built with **GTK 4** and **Libadwaita**, follow
 * **Sadeem Package Installer (`sadeem-pkg-installer`):** Double-click external **`.rpm`** and **`.deb`** packages in Files to provision isolated `Distrobox` sandboxes automatically, resolve dependencies, export icons to the app menu, and clean temporary caches (`dnf` / `apt-get`).
 * **Windows App Runner (`sadeem-windows-exe-handler`):** Double-click **`.exe`** and **`.msi`** files to set up the `Sadeem-Windows` container in **Bottles** automatically and sync installed Windows app shortcuts and extracted PE/ICO icons cleanly into the GNOME app menu (`shortcut_sync.py`).
 * **Sadeem Uninstaller (`sadeem-uninstaller`):** Unified uninstaller handling **Flatpak** apps, **Distrobox / user desktop / AppImage** apps, and layered `rpm-ostree` packages (while protecting core system components).
-* **Automatic Housekeeping (`sadeem-housekeeping`):** Silent systemd user timer and post-update hook pruning unused Flatpak runtimes (`flatpak uninstall --unused`) and `sadeem-box` caches, paired with `sadeem-updater-check.timer`.
+* **Automatic Housekeeping (`sadeem-housekeeping`):** Silent systemd user timer and post-update hook pruning unused Flatpak runtimes (`flatpak uninstall --unused`) and `sadeem-box` caches, paired with `sadeem-store-check.timer`.
 
 ---
 
@@ -197,7 +197,7 @@ systemctl reboot
 * **مثبّت حزم سديم (`sadeem-pkg-installer`):** تثبيت حزم **`.rpm`** و**`.deb`** بالنقر المزدوج تلقائياً داخل حاويات `Distrobox` معزولة وتصدير اختصاراتها للقائمة وتنظيف مخلفات `dnf` / `apt-get`.
 * **مشغّل برامج ويندوز (`sadeem-windows-exe-handler`):** تشغيل ملفات **`.exe`** و**`.msi`** بالنقر المزدوج عبر حاوية `Sadeem-Windows` في **Bottles** مع مزامنة اختصارات التطبيقات المثبّتة وأيقوناتها تلقائياً إلى قائمة جنوم (`shortcut_sync.py`).
 * **مزيل تطبيقات سديم (`sadeem-uninstaller`):** أداة موحّدة لإزالة تطبيقات **Flatpak** وتطبيقات المستخدم/**Distrobox**/**AppImage** وحزم `rpm-ostree` المضافة، مع حماية التطبيقات النظامية الأساسية.
-* **الصيانة التلقائية (`sadeem-housekeeping`) ومؤقّت التحديث:** خدمة مستخدم صامتة تنظّف مكتبات Flatpak غير المستخدمة (`flatpak uninstall --unused`) وذاكرة `sadeem-box` دورياً وبعد كل تحديث، مع مؤقت `sadeem-updater-check.timer`.
+* **الصيانة التلقائية (`sadeem-housekeeping`) ومؤقّت التحديث:** خدمة مستخدم صامتة تنظّف مكتبات Flatpak غير المستخدمة (`flatpak uninstall --unused`) وذاكرة `sadeem-box` دورياً وبعد كل تحديث، مع مؤقت `sadeem-store-check.timer`.
 
 ---
 
