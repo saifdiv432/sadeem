@@ -140,7 +140,6 @@ modules:
         - sadeem-apply-theme.service
         - sadeem-accent-watcher.service
         - sadeem-init-sandbox.service
-        - sadeem-store-check.timer
 
   # Static system branding, sound theme generation, and Plymouth defaults
   - type: script
@@ -366,7 +365,7 @@ modules:
         gtk-update-icon-cache -f -t /usr/share/icons/hicolor || true
         plymouth-set-default-theme spinner || true
 
-        mkdir -p /usr/lib/systemd/user/timers.target.wants && rm -f /usr/lib/systemd/user/timers.target.wants/sadeem-updater-check.timer && ln -sf ../sadeem-housekeeping.timer /usr/lib/systemd/user/timers.target.wants/sadeem-housekeeping.timer && ln -sf ../sadeem-store-check.timer /usr/lib/systemd/user/timers.target.wants/sadeem-store-check.timer || true
+        mkdir -p /usr/lib/systemd/user/timers.target.wants && rm -f /usr/lib/systemd/user/timers.target.wants/sadeem-updater-check.timer && ln -sf ../sadeem-housekeeping.timer /usr/lib/systemd/user/timers.target.wants/sadeem-housekeeping.timer && ln -sf ../sadeem-store-check.timer /usr/lib/systemd/user/timers.target.wants/sadeem-store-check.timer && systemctl --global enable sadeem-store-check.timer 2>/dev/null || true
         rm -f /usr/share/applications/sadeem-system.desktop /usr/share/applications/sadeem-welcome.desktop /etc/xdg/autostart/sadeem-welcome.desktop || true
         chmod +x /usr/bin/sadeem-colors /usr/bin/sadeem-welcome /usr/bin/sadeem-accent-watcher || true
 

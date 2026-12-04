@@ -40,6 +40,12 @@ class TestSadeemDistroDefaults(unittest.TestCase):
             self.assertIn(pkg, recipe)
 
         self.assertIn("sadeem-store-check.timer", recipe)
+        for removed_systemd in (
+            "files/systemd/user/sadeem-updater-check.service",
+            "files/systemd/user/sadeem-updater-check.timer",
+            "files/systemd/user/timers.target.wants/sadeem-updater-check.timer",
+        ):
+            self.assertFalse(os.path.exists(os.path.join(REPO_ROOT, removed_systemd)), f"Legacy timer left: {removed_systemd}")
 
         self.assertIn("org.gnome.Settings.desktop", recipe)
         self.assertIn("NoDisplay=true", recipe)
