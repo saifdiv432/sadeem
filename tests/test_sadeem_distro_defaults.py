@@ -35,7 +35,7 @@ class TestSadeemDistroDefaults(unittest.TestCase):
             "sadeem-system-2.1.4-1.noarch.rpm",
             "sadeem-store-1.0.6-1.noarch.rpm",
             "sadeem-bar-1.1.5-1.noarch.rpm",
-            "sadeem-menu-1.1.5-1.noarch.rpm",
+            "sadeem-menu-1.1.6-1.noarch.rpm",
         ):
             self.assertIn(pkg, recipe)
 
