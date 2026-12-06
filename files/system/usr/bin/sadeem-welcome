@@ -1818,12 +1818,11 @@ class WelcomeWindow(Adw.ApplicationWindow):
         else:
             self.flatpak_retry_btn.set_visible(True)
 
-        # Pending reboot check when installation completes
+        # Pending reboot check: only show banner inside welcome; never fire premature OS-update notifications
         if all_installed and has_pending_reboot():
             self.flatpak_reboot_btn.set_visible(True)
             self.flatpak_status_label.set_text(t("welcome_reboot_status"))
             self.reboot_banner.set_revealed(True)
-            self._notify_reboot_required()
         else:
             self.flatpak_reboot_btn.set_visible(False)
 
