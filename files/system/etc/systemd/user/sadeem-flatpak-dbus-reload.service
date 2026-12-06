@@ -1,4 +1,5 @@
 [Unit]
+ConditionUser=!@system
 Description=Reload user D-Bus daemon when Flatpak installs new services
 
 [Service]

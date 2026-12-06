@@ -1,4 +1,5 @@
 [Unit]
+ConditionUser=!@system
 Description=Sadeem Settings Accent Color Intercept Watcher
 After=graphical-session.target
 

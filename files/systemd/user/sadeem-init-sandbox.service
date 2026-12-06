@@ -1,4 +1,5 @@
 [Unit]
+ConditionUser=!@system
 Description=Initialize Sadeem Default Sandbox Container
 After=network-online.target graphical-session.target
 

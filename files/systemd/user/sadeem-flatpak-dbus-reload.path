@@ -1,4 +1,5 @@
 [Unit]
+ConditionUser=!@system
 Description=Watch Flatpak system D-Bus services directory
 
 [Path]
