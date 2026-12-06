@@ -1,5 +1,6 @@
 [Unit]
 ConditionUser=!@system
+ConditionEnvironment=XDG_SESSION_CLASS=user
 Description=Sadeem Settings Accent Color Intercept Watcher
 After=graphical-session.target
 

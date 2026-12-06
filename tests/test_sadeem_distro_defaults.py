@@ -31,7 +31,7 @@ class TestSadeemDistroDefaults(unittest.TestCase):
         self.assertNotIn("dash-to-panel", recipe.lower())
 
         for pkg in (
-            "sadeem-atomic-tools-1.0.1-1.noarch.rpm",
+            "sadeem-atomic-tools-1.0.2-1.noarch.rpm",
             "sadeem-system-2.1.4-1.noarch.rpm",
             "sadeem-store-1.1.2-1.noarch.rpm",
             "sadeem-bar-1.2.0-1.noarch.rpm",

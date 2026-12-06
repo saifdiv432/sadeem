@@ -1,5 +1,6 @@
 [Unit]
 ConditionUser=!@system
+ConditionEnvironment=XDG_SESSION_CLASS=user
 Description=Apply Sadeem Burgundy Accent Theme
 Before=graphical-session.target
 

@@ -1,5 +1,6 @@
 [Unit]
 ConditionUser=!@system
+ConditionEnvironment=XDG_SESSION_CLASS=user
 Description=Watch Flatpak system D-Bus services directory
 
 [Path]
