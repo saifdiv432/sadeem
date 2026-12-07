@@ -78,6 +78,7 @@ export class CaptureHelperService {
         this._screenshotService = new Shell.Screenshot();
         this._dbusImpl = null;
         this._nameOwnerId = null;
+        this._windowCaptureTimerId = 0;
     }
 
     setCaptureUI(captureUI) {
@@ -101,6 +102,10 @@ export class CaptureHelperService {
     }
 
     disable() {
+        if (this._windowCaptureTimerId) {
+            try { GLib.source_remove(this._windowCaptureTimerId); } catch (_e) {}
+            this._windowCaptureTimerId = 0;
+        }
         if (this._dbusImpl) {
             this._dbusImpl.unexport();
             this._dbusImpl = null;
@@ -250,7 +255,17 @@ export class CaptureHelperService {
             }
             const stream = file.replace(null, false, Gio.FileCreateFlags.NONE, null);
 
-            GLib.timeout_add(GLib.PRIORITY_DEFAULT, 60, () => {
+            if (this._windowCaptureTimerId) {
+                try { GLib.source_remove(this._windowCaptureTimerId); } catch (_e) {}
+                this._windowCaptureTimerId = 0;
+            }
+            this._windowCaptureTimerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 60, () => {
+                this._windowCaptureTimerId = 0;
+                if (!this._dbusImpl) {
+                    try { stream.close(null); } catch (_e) {}
+                    invocation.return_value(new GLib.Variant('(b)', [false]));
+                    return GLib.SOURCE_REMOVE;
+                }
                 try {
                     this._screenshotService.screenshot_window(includeFrame, includeCursor, stream, (obj, res) => {
                         try {

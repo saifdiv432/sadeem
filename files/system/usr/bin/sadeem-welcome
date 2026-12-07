@@ -66,12 +66,12 @@ WELCOME_TRANSLATIONS = {
         "s2_r1_t": "Rumman",
         "s2_r1_d": "Fast, lightweight file converter: drag any file and hold Shift to drop it onto matching formats.",
         "s2_r1_b": "Launch Rumman",
-        "s2_r2_t": "Download Manager",
-        "s2_r2_d": "Fast download manager automatically integrated with Firefox (Mister Download Manager).",
-        "s2_r2_b": "Launch MDM",
-        "s2_r3_t": "ZapFast",
-        "s2_r3_d": "Fast native desktop WhatsApp client built with Rust.",
-        "s2_r3_b": "Launch ZapFast",
+        "s2_r2_t": "Sadeem Store",
+        "s2_r2_d": "Unified native store to discover, install, and manage Flatpak, RPM, and AppImage apps.",
+        "s2_r2_b": "Open Store",
+        "s2_r3_t": "Sadeem AI Manager",
+        "s2_r3_d": "Run private local AI models offline on your CPU or GPU with document & image chat.",
+        "s2_r3_b": "Launch AI",
         # Slide 3
         "s3_title": "Interface Customization & Extensions",
         "s3_sub": "Enhance and personalize your GNOME desktop with pre-configured extensions and utilities.",
@@ -79,7 +79,7 @@ WELCOME_TRANSLATIONS = {
         "s3_r1_d": "Custom Burgundy identity and dynamic accent color customization with live preview.",
         "s3_r1_b": "Sadeem Colors",
         "s3_r2_t": "Desktop Extensions",
-        "s3_r2_d": "Includes ArcMenu app launcher, Dash to Dock, and Clipboard Indicator.",
+        "s3_r2_d": "Includes Sadeem Menu launcher, Sadeem Bar panel, and Clipboard Indicator.",
         "s3_r2_b": "Manage Extensions",
         "s3_r3_t": "Interface Tweaks",
         "s3_r3_d": "Fine-tune window buttons and GNOME appearance using Refine.",
@@ -151,12 +151,12 @@ WELCOME_TRANSLATIONS = {
         "s2_r1_t": "رمان (Rumman)",
         "s2_r1_d": "محول ملفات سريع وخفيف: اسحب أي ملف مع الضغط على Shift لإفلاته بالصيغة المطلوبة.",
         "s2_r1_b": "تشغيل رمان",
-        "s2_r2_t": "مدير التنزيلات (MDM)",
-        "s2_r2_d": "مدير تنزيلات فائق السرعة ومتكامل تلقائياً مع متصفح فايرفوكس (Mister Download Manager).",
-        "s2_r2_b": "تشغيل MDM",
-        "s2_r3_t": "زاب فاست (ZapFast)",
-        "s2_r3_d": "عميل واتساب سريع لسطح المكتب مبني بلغة Rust.",
-        "s2_r3_b": "تشغيل ZapFast",
+        "s2_r2_t": "متجر سديم",
+        "s2_r2_d": "متجر موحّد لاكتشاف وتثبيت وإدارة تطبيقات Flatpak وحزم RPM وAppImage بسهولة.",
+        "s2_r2_b": "فتح المتجر",
+        "s2_r3_t": "مدير سديم للذكاء الاصطناعي",
+        "s2_r3_d": "تشغيل نماذج الذكاء الاصطناعي محلياً بدون إنترنت مع قراءة المستندات وتحليل الصور.",
+        "s2_r3_b": "تشغيل AI",
         # Slide 3
         "s3_title": "تخصيص الواجهة والإضافات",
         "s3_sub": "حسّن وخصّص سطح مكتب جنوم عبر مجموعة إضافات وأدوات مهيأة مسبقاً.",
@@ -164,7 +164,7 @@ WELCOME_TRANSLATIONS = {
         "s3_r1_d": "تناسق الهوية الخمرية مع تخصيص فوري للألوان الأساسية للنظام والتطبيقات.",
         "s3_r1_b": "ألوان سديم",
         "s3_r2_t": "إضافات سطح المكتب",
-        "s3_r2_d": "تتضمن قائمة التطبيقات ArcMenu وشريط Dash to Dock وسجل الحافظة Clipboard Indicator.",
+        "s3_r2_d": "تتضمن قائمة التطبيقات Sadeem Menu وشريط Sadeem Bar وسجل الحافظة Clipboard Indicator.",
         "s3_r2_b": "إدارة الإضافات",
         "s3_r3_t": "تعديلات المظهر",
         "s3_r3_d": "تحكم دقيق بأزرار النوافذ ومظهر جنوم باستخدام أداة Refine.",
@@ -235,12 +235,12 @@ WELCOME_TRANSLATIONS = {
         "s2_r1_t": "Rumman",
         "s2_r1_d": "Convertisseur de fichiers rapide et léger : glissez un fichier et maintenez Maj pour le convertir.",
         "s2_r1_b": "Lancer Rumman",
-        "s2_r2_t": "Gestionnaire de téléchargement",
-        "s2_r2_d": "Gestionnaire de téléchargement rapide intégré automatiquement avec Firefox (Mister Download Manager).",
-        "s2_r2_b": "Lancer MDM",
-        "s2_r3_t": "ZapFast",
-        "s2_r3_d": "Client WhatsApp de bureau rapide et natif développé en Rust.",
-        "s2_r3_b": "Lancer ZapFast",
+        "s2_r2_t": "Boutique Sadeem",
+        "s2_r2_d": "Boutique unifiée pour découvrir, installer et gérer vos applications Flatpak, RPM et AppImage.",
+        "s2_r2_b": "Ouvrir la boutique",
+        "s2_r3_t": "Sadeem AI Manager",
+        "s2_r3_d": "Exécutez des modèles d'IA localement hors ligne pour discuter et analyser vos documents.",
+        "s2_r3_b": "Lancer l'IA",
         # Slide 3
         "s3_title": "Personnalisation et extensions",
         "s3_sub": "Améliorez et personnalisez votre bureau GNOME avec des extensions préconfigurées.",
@@ -248,7 +248,7 @@ WELCOME_TRANSLATIONS = {
         "s3_r1_d": "Identité bordeaux personnalisée et ajustement instantané des couleurs d'accentuation.",
         "s3_r1_b": "Couleurs Sadeem",
         "s3_r2_t": "Extensions de bureau",
-        "s3_r2_d": "Comprend le lanceur ArcMenu, Dash to Dock et Clipboard Indicator.",
+        "s3_r2_d": "Comprend le lanceur Sadeem Menu, le panneau Sadeem Bar et Clipboard Indicator.",
         "s3_r2_b": "Gérer les extensions",
         "s3_r3_t": "Ajustements de l'interface",
         "s3_r3_d": "Affinez les boutons de fenêtre et l'apparence de GNOME à l'aide de Refine.",
@@ -319,12 +319,12 @@ WELCOME_TRANSLATIONS = {
         "s2_r1_t": "Rumman",
         "s2_r1_d": "Conversor de archivos rápido y ligero: arrastre cualquier archivo y mantenga pulsado Shift.",
         "s2_r1_b": "Iniciar Rumman",
-        "s2_r2_t": "Gestor de descargas",
-        "s2_r2_d": "Gestor de descargas rápido integrado automáticamente con Firefox (Mister Download Manager).",
-        "s2_r2_b": "Iniciar MDM",
-        "s2_r3_t": "ZapFast",
-        "s2_r3_d": "Cliente de escritorio nativo y rápido de WhatsApp desarrollado con Rust.",
-        "s2_r3_b": "Iniciar ZapFast",
+        "s2_r2_t": "Tienda Sadeem",
+        "s2_r2_d": "Tienda unificada nativa para descubrir, instalar y gestionar aplicaciones Flatpak, RPM y AppImage.",
+        "s2_r2_b": "Abrir tienda",
+        "s2_r3_t": "Gestor de IA Sadeem",
+        "s2_r3_d": "Ejecuta modelos de IA locales sin conexión en tu CPU o GPU con chat de documentos e imágenes.",
+        "s2_r3_b": "Abrir IA",
         # Slide 3
         "s3_title": "Personalización y extensiones de interfaz",
         "s3_sub": "Mejore y personalice su escritorio GNOME con extensiones y utilidades preconfiguradas.",
@@ -332,7 +332,7 @@ WELCOME_TRANSLATIONS = {
         "s3_r1_d": "Identidad en tono burdeos y personalización dinámica del color de énfasis.",
         "s3_r1_b": "Colores Sadeem",
         "s3_r2_t": "Extensiones de escritorio",
-        "s3_r2_d": "Incluye el lanzador de aplicaciones ArcMenu, Dash to Dock e indicador de portapapeles.",
+        "s3_r2_d": "Incluye el lanzador Sadeem Menu, la barra Sadeem Bar e indicador de portapapeles.",
         "s3_r2_b": "Gestionar extensiones",
         "s3_r3_t": "Ajustes de la interfaz",
         "s3_r3_d": "Ajuste con precisión los botones de ventana y la apariencia de GNOME con Refine.",
@@ -403,12 +403,12 @@ WELCOME_TRANSLATIONS = {
         "s2_r1_t": "Rumman",
         "s2_r1_d": "Schneller, leichter Dateikonverter: Datei ziehen und Umschalt gedrückt halten zum Konvertieren.",
         "s2_r1_b": "Rumman starten",
-        "s2_r2_t": "Download-Manager",
-        "s2_r2_d": "Schneller Download-Manager, automatisch in Firefox integriert (Mister Download Manager).",
-        "s2_r2_b": "MDM starten",
-        "s2_r3_t": "ZapFast",
-        "s2_r3_d": "Schneller nativer Desktop-WhatsApp-Client, entwickelt in Rust.",
-        "s2_r3_b": "ZapFast starten",
+        "s2_r2_t": "Sadeem Store",
+        "s2_r2_d": "Einheitlicher App-Store für Flatpak-, RPM- und AppImage-Anwendungen.",
+        "s2_r2_b": "Store öffnen",
+        "s2_r3_t": "Sadeem AI Manager",
+        "s2_r3_d": "Lokale KI-Modelle komplett offline auf CPU oder GPU ausführen und Dokumente analysieren.",
+        "s2_r3_b": "KI starten",
         # Slide 3
         "s3_title": "Anpassung der Benutzeroberfläche & Erweiterungen",
         "s3_sub": "Verbessern und personalisieren Sie Ihren GNOME-Desktop mit vorkonfigurierten Erweiterungen.",
@@ -416,7 +416,7 @@ WELCOME_TRANSLATIONS = {
         "s3_r1_d": "Burgunderrote Designsprache und anpassbare Akzentfarben mit Live-Vorschau.",
         "s3_r1_b": "Sadeem-Farben",
         "s3_r2_t": "Desktop-Erweiterungen",
-        "s3_r2_d": "Enthält das ArcMenu-Startmenü, Dash to Dock und Clipboard Indicator.",
+        "s3_r2_d": "Enthält das Sadeem-Menu-Startmenü, Sadeem Bar und Clipboard Indicator.",
         "s3_r2_b": "Erweiterungen verwalten",
         "s3_r3_t": "Oberflächen-Feintuning",
         "s3_r3_d": "Passen Sie Fensterschaltflächen und das Erscheinungsbild von GNOME mit Refine an.",
@@ -487,12 +487,12 @@ WELCOME_TRANSLATIONS = {
         "s2_r1_t": "Rumman",
         "s2_r1_d": "Hızlı, hafif dosya dönüştürücü: herhangi bir dosyayı sürükleyin ve uygun formata bırakmak için Shift tuşuna basın.",
         "s2_r1_b": "Rumman'ı Başlat",
-        "s2_r2_t": "İndirme Yöneticisi",
-        "s2_r2_d": "Firefox ile otomatik olarak entegre edilmiş hızlı indirme yöneticisi (Mister Download Manager).",
-        "s2_r2_b": "MDM'yi Başlat",
-        "s2_r3_t": "ZapFast",
-        "s2_r3_d": "Rust ile geliştirilmiş hızlı ve yerel masaüstü WhatsApp istemcisi.",
-        "s2_r3_b": "ZapFast'ı Başlat",
+        "s2_r2_t": "Sadeem Mağazası",
+        "s2_r2_d": "Flatpak, RPM ve AppImage uygulamalarını keşfetmek ve yönetmek için birleşik mağaza.",
+        "s2_r2_b": "Mağazayı Aç",
+        "s2_r3_t": "Sadeem AI Yöneticisi",
+        "s2_r3_d": "Yerel yapay zeka modellerini tamamen çevrimdışı çalıştırın ve belge/görsel analizi yapın.",
+        "s2_r3_b": "AI Başlat",
         # Slide 3
         "s3_title": "Arayüz Özelleştirme ve Eklentiler",
         "s3_sub": "Önceden yapılandırılmış eklentilerle GNOME masaüstünüzü geliştirin ve kişiselleştirin.",
@@ -500,7 +500,7 @@ WELCOME_TRANSLATIONS = {
         "s3_r1_d": "Bordo kimliği ve dinamik vurgu rengi özelleştirmesi.",
         "s3_r1_b": "Sadeem Renkleri",
         "s3_r2_t": "Masaüstü Eklentileri",
-        "s3_r2_d": "ArcMenu başlatıcı, Dash to Dock ve Pano Göstergesi içerir.",
+        "s3_r2_d": "Sadeem Menu başlatıcı, Sadeem Bar ve Pano Göstergesi içerir.",
         "s3_r2_b": "Eklentileri Yönet",
         "s3_r3_t": "Arayüz İnce Ayarları",
         "s3_r3_d": "Refine kullanarak pencere düğmelerini ve GNOME görünümünü ayrıntılı olarak ayarlayın.",
@@ -571,12 +571,12 @@ WELCOME_TRANSLATIONS = {
         "s2_r1_t": "Rumman",
         "s2_r1_d": "Быстрый конвертер файлов: перетащите любой файл и удерживайте Shift для конвертации.",
         "s2_r1_b": "Запустить Rumman",
-        "s2_r2_t": "Менеджер загрузок",
-        "s2_r2_d": "Быстрый менеджер загрузок с автоматической интеграцией в Firefox (Mister Download Manager).",
-        "s2_r2_b": "Запустить MDM",
-        "s2_r3_t": "ZapFast",
-        "s2_r3_d": "Быстрый нативный клиент WhatsApp для рабочего стола, написанный на Rust.",
-        "s2_r3_b": "Запустить ZapFast",
+        "s2_r2_t": "Магазин Sadeem",
+        "s2_r2_d": "Единый магазин для поиска, установки и управления приложениями Flatpak, RPM и AppImage.",
+        "s2_r2_b": "Открыть магазин",
+        "s2_r3_t": "Sadeem AI Manager",
+        "s2_r3_d": "Запускайте локальные ИИ-модели полностью офлайн с поддержкой анализа файлов и изображений.",
+        "s2_r3_b": "Запустить ИИ",
         # Slide 3
         "s3_title": "Настройка интерфейса и расширения",
         "s3_sub": "Настройте рабочий стол GNOME с помощью готовых расширений и утилит.",
@@ -584,7 +584,7 @@ WELCOME_TRANSLATIONS = {
         "s3_r1_d": "Фирменная бордовая тема и мгновенная настройка акцентных цветов интерфейса.",
         "s3_r1_b": "Цвета Sadeem",
         "s3_r2_t": "Расширения рабочего стола",
-        "s3_r2_d": "Включает меню ArcMenu, панель Dash to Dock и индикатор буфера обмена.",
+        "s3_r2_d": "Включает меню Sadeem Menu, панель Sadeem Bar и индикатор буфера обмена.",
         "s3_r2_b": "Управление расширениями",
         "s3_r3_t": "Настройка оформления",
         "s3_r3_d": "Тонкая настройка кнопок окон и внешнего вида GNOME с помощью Refine.",
@@ -655,12 +655,12 @@ WELCOME_TRANSLATIONS = {
         "s2_r1_t": "Rumman",
         "s2_r1_d": "Conversor de ficheiros rápido e leve: arraste qualquer ficheiro e prima Shift para converter.",
         "s2_r1_b": "Iniciar Rumman",
-        "s2_r2_t": "Gestor de Transferências",
-        "s2_r2_d": "Gestor de transferências rápido integrado automaticamente com o Firefox (Mister Download Manager).",
-        "s2_r2_b": "Iniciar MDM",
-        "s2_r3_t": "ZapFast",
-        "s2_r3_d": "Cliente nativo e rápido do WhatsApp para desktop desenvolvido em Rust.",
-        "s2_r3_b": "Iniciar ZapFast",
+        "s2_r2_t": "Loja Sadeem",
+        "s2_r2_d": "Loja unificada nativa para descobrir, instalar e gerir aplicações Flatpak, RPM e AppImage.",
+        "s2_r2_b": "Abrir Loja",
+        "s2_r3_t": "Gestor de IA Sadeem",
+        "s2_r3_d": "Execute modelos de IA locais offline na sua CPU ou GPU com análise de ficheiros e imagens.",
+        "s2_r3_b": "Iniciar IA",
         # Slide 3
         "s3_title": "Personalização da Interface e Extensões",
         "s3_sub": "Melhore e personalize o seu ambiente de trabalho GNOME com extensões pré-configuradas.",
@@ -668,7 +668,7 @@ WELCOME_TRANSLATIONS = {
         "s3_r1_d": "Identidade bordô personalizada e personalização da cor de destaque.",
         "s3_r1_b": "Cores Sadeem",
         "s3_r2_t": "Extensões do Ambiente de Trabalho",
-        "s3_r2_d": "Inclui o lançador ArcMenu, Dash to Dock e Clipboard Indicator.",
+        "s3_r2_d": "Inclui o lançador Sadeem Menu, painel Sadeem Bar e Clipboard Indicator.",
         "s3_r2_b": "Gerir Extensões",
         "s3_r3_t": "Ajustes de Interface",
         "s3_r3_d": "Ajuste os botões das janelas e a aparência do GNOME usando o Refine.",
@@ -739,12 +739,12 @@ WELCOME_TRANSLATIONS = {
         "s2_r1_t": "Rumman",
         "s2_r1_d": "Convertitore rapido e leggero: trascina qualsiasi file e tieni premuto Maiusc per convertirlo.",
         "s2_r1_b": "Avvia Rumman",
-        "s2_r2_t": "Gestore scaricamenti",
-        "s2_r2_d": "Gestore dei download rapido integrato automaticamente con Firefox (Mister Download Manager).",
-        "s2_r2_b": "Avvia MDM",
-        "s2_r3_t": "ZapFast",
-        "s2_r3_d": "Client WhatsApp per desktop nativo e veloce scritto in Rust.",
-        "s2_r3_b": "Avvia ZapFast",
+        "s2_r2_t": "Sadeem Store",
+        "s2_r2_d": "Negozio unificato nativo per scoprire, installare e gestire app Flatpak, RPM e AppImage.",
+        "s2_r2_b": "Apri Store",
+        "s2_r3_t": "Sadeem AI Manager",
+        "s2_r3_d": "Esegui modelli AI locali offline su CPU o GPU con chat per documenti e immagini.",
+        "s2_r3_b": "Avvia AI",
         # Slide 3
         "s3_title": "Personalizzazione interfaccia ed estensioni",
         "s3_sub": "Migliora e personalizza il desktop GNOME con estensioni e utilità preconfigurate.",
@@ -752,7 +752,7 @@ WELCOME_TRANSLATIONS = {
         "s3_r1_d": "Identità visiva bordeaux e personalizzazione istantanea del colore principale.",
         "s3_r1_b": "Colori Sadeem",
         "s3_r2_t": "Estensioni desktop",
-        "s3_r2_d": "Include il lanciatore ArcMenu, Dash to Dock e Clipboard Indicator.",
+        "s3_r2_d": "Include il lanciatore Sadeem Menu, la barra Sadeem Bar e Clipboard Indicator.",
         "s3_r2_b": "Gestisci estensioni",
         "s3_r3_t": "Ritocchi all'interfaccia",
         "s3_r3_d": "Personalizza i pulsanti delle finestre e l'aspetto di GNOME con Refine.",
@@ -823,12 +823,12 @@ WELCOME_TRANSLATIONS = {
         "s2_r1_t": "Rumman",
         "s2_r1_d": "快速轻量的文件转换器：拖动任何文件并按住 Shift 键即可转换格式。",
         "s2_r1_b": "启动 Rumman",
-        "s2_r2_t": "下载管理器",
-        "s2_r2_d": "快速下载管理器，自动与 Firefox 集成 (Mister Download Manager)。",
-        "s2_r2_b": "启动 MDM",
-        "s2_r3_t": "ZapFast",
-        "s2_r3_d": "使用 Rust 构建的高性能原生 WhatsApp 桌面客户端。",
-        "s2_r3_b": "启动 ZapFast",
+        "s2_r2_t": "Sadeem 应用商店",
+        "s2_r2_d": "统一本地应用商店，轻松浏览、安装和管理 Flatpak、RPM 与 AppImage 软件。",
+        "s2_r2_b": "打开商店",
+        "s2_r3_t": "Sadeem 本地 AI 助手",
+        "s2_r3_d": "完全离线在本地 CPU 或 GPU 上运行开源大模型，支持文档和图像对话分析。",
+        "s2_r3_b": "启动 AI",
         # Slide 3
         "s3_title": "界面自定义与扩展",
         "s3_sub": "通过预配置的扩展和工具增强并个性化您的 GNOME 桌面。",
@@ -836,7 +836,7 @@ WELCOME_TRANSLATIONS = {
         "s3_r1_d": "标志性酒红色彩与动态系统强调色自定义，支持实时预览。",
         "s3_r1_b": "Sadeem 配色",
         "s3_r2_t": "桌面扩展",
-        "s3_r2_d": "包含 ArcMenu 应用启动器、Dash to Dock 和剪贴板指示器。",
+        "s3_r2_d": "包含 Sadeem Menu 启动器、Sadeem Bar 面板和剪贴板指示器。",
         "s3_r2_b": "管理扩展",
         "s3_r3_t": "界面微调",
         "s3_r3_d": "使用 Refine 微调窗口按钮和 GNOME 外观。",
@@ -1110,12 +1110,19 @@ def is_seen():
     return is_autostart_disabled() or os.path.exists(SEEN_FILE) or os.path.exists(LEGACY_SEEN_FILE)
 
 
+def should_skip_autostart():
+    """Skip autostart cleanly when disabled or running in a GDM/greeter session."""
+    if os.environ.get("XDG_SESSION_CLASS") == "greeter" or os.environ.get("USER") == "gdm":
+        return True
+    return is_autostart_disabled()
+
+
 def check_nvidia_status():
     """Detect presence of NVIDIA GPU and whether proprietary driver is installed."""
     has_nvidia = False
     driver_installed = False
     try:
-        res = subprocess.run(["lspci", "-nn"], capture_output=True, text=True, check=False)
+        res = subprocess.run(["lspci", "-nn"], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
         for line in res.stdout.splitlines():
             if "[10de:" in line:
                 has_nvidia = True
@@ -1125,7 +1132,7 @@ def check_nvidia_status():
 
     if has_nvidia:
         try:
-            res_smi = subprocess.run(["nvidia-smi"], capture_output=True, text=True, check=False)
+            res_smi = subprocess.run(["nvidia-smi"], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
             if res_smi.returncode == 0:
                 driver_installed = True
         except Exception:
@@ -1212,7 +1219,7 @@ def load_default_flatpaks_list():
 def get_installed_flatpaks_set():
     """Query flatpak list --columns=application and return set of installed application IDs."""
     try:
-        res = subprocess.run(["flatpak", "list", "--columns=application"], capture_output=True, text=True, check=False)
+        res = subprocess.run(["flatpak", "list", "--columns=application"], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
         if res.returncode == 0:
             return {line.strip() for line in res.stdout.splitlines() if line.strip() and line.strip() != "Application ID"}
     except Exception:
@@ -1232,7 +1239,7 @@ def check_flatpaks_installed_sync():
 def has_pending_reboot():
     """Check rpm-ostree status --json for staged deployments awaiting reboot."""
     try:
-        res = subprocess.run(["rpm-ostree", "status", "--json"], capture_output=True, text=True, check=False)
+        res = subprocess.run(["rpm-ostree", "status", "--json"], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
         if res.returncode == 0 and res.stdout.strip():
             data = json.loads(res.stdout)
             deployments = data.get("deployments", [])
@@ -1246,7 +1253,7 @@ def has_pending_reboot():
         pass
 
     try:
-        res = subprocess.run(["rpm-ostree", "status"], capture_output=True, text=True, check=False)
+        res = subprocess.run(["rpm-ostree", "status"], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
         if res.returncode == 0 and res.stdout:
             txt = res.stdout.lower()
             if "changes queued for next boot" in txt or "staged" in txt:
@@ -1278,7 +1285,7 @@ def parse_live_flatpak_status(default_apps, lang="ar"):
     # 1. Check if background service or flatpak process is active
     is_active = False
     try:
-        res = subprocess.run(["systemctl", "is-active", FLATPAK_SERVICE_NAME], capture_output=True, text=True, check=False)
+        res = subprocess.run(["systemctl", "is-active", FLATPAK_SERVICE_NAME], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
         out = res.stdout.strip().lower()
         if out in ("active", "activating"):
             is_active = True
@@ -1287,7 +1294,7 @@ def parse_live_flatpak_status(default_apps, lang="ar"):
 
     active_cmdline = ""
     try:
-        res_ps = subprocess.run(["ps", "-eo", "args"], capture_output=True, text=True, check=False)
+        res_ps = subprocess.run(["ps", "-eo", "args"], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
         for line in res_ps.stdout.splitlines():
             line_str = line.strip()
             if "flatpak install" in line_str or "sadeem-flatpak-setup" in line_str:
@@ -1300,7 +1307,7 @@ def parse_live_flatpak_status(default_apps, lang="ar"):
     # 2. Check journalctl logs
     journal_lines = []
     try:
-        res_j = subprocess.run(["journalctl", "-u", FLATPAK_SERVICE_NAME, "-n", "35", "--no-pager"], capture_output=True, text=True, check=False)
+        res_j = subprocess.run(["journalctl", "-u", FLATPAK_SERVICE_NAME, "-n", "35", "--no-pager"], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
         if res_j.returncode == 0:
             journal_lines = res_j.stdout.splitlines()
     except Exception:
@@ -1418,6 +1425,9 @@ def parse_live_flatpak_status(default_apps, lang="ar"):
 class WelcomeWindow(Adw.ApplicationWindow):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+        self._destroyed = False
+        self._flatpak_monitoring = False
+        self._scroll_timer_id = None
         self.set_title(t("window_title"))
         self.set_default_size(700, 660)
         self.set_resizable(False)
@@ -1511,6 +1521,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
 
         # Build Carousel Slides
         self.connect("close-request", self.on_close_request)
+        self.connect("destroy", self._on_destroy)
 
         # Check initial Flatpaks installation status
         self.default_flatpaks = load_default_flatpaks_list()
@@ -1527,7 +1538,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
         # If all installed: start on Slide 1 (ready out of the box), without forcing Flatpaks slide
         # If any apps missing: start on Slide 0 (flatpaks setup)
         if all_flatpaks_installed:
-            GLib.timeout_add(50, lambda: self.carousel.scroll_to(self.carousel.get_nth_page(1), False))
+            self._scroll_timer_id = GLib.timeout_add(50, self._scroll_to_slide_one)
 
         # Start live background monitoring thread
         self.start_flatpak_monitor()
@@ -1672,6 +1683,25 @@ class WelcomeWindow(Adw.ApplicationWindow):
         btn.connect("clicked", on_click)
         return btn
 
+    def _scroll_to_slide_one(self):
+        self._scroll_timer_id = None
+        if getattr(self, "_destroyed", False):
+            return False
+        page = self.carousel.get_nth_page(1)
+        if page is not None:
+            self.carousel.scroll_to(page, False)
+        return False
+
+    def _on_destroy(self, *_args):
+        self._destroyed = True
+        self._flatpak_monitoring = False
+        if self._scroll_timer_id:
+            try:
+                GLib.source_remove(self._scroll_timer_id)
+            except Exception:
+                pass
+            self._scroll_timer_id = None
+
     def on_close_request(self, *args):
         self._flatpak_monitoring = False
         return False
@@ -1796,7 +1826,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
 
     def _apply_flatpak_update(self, data):
         """Called on main UI thread via GLib.idle_add to update widgets smoothly."""
-        if not self.get_visible():
+        if getattr(self, "_destroyed", False) or not self.get_visible():
             return False
 
         all_installed = data["all_installed"]
@@ -1884,6 +1914,11 @@ class WelcomeWindow(Adw.ApplicationWindow):
         t_mon = threading.Thread(target=monitor_worker, daemon=True)
         t_mon.start()
 
+    def _enable_retry_btn(self, button):
+        if not getattr(self, "_destroyed", False):
+            button.set_sensitive(True)
+        return False
+
     def on_retry_flatpaks(self, button):
         button.set_sensitive(False)
         self.flatpak_status_label.set_text(t("s0_status_verifying"))
@@ -1891,7 +1926,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
         def run_start():
             ok = False
             try:
-                res = subprocess.run(["systemctl", "restart", FLATPAK_SERVICE_NAME], capture_output=True, text=True, check=False)
+                res = subprocess.run(["systemctl", "restart", FLATPAK_SERVICE_NAME], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
                 if res.returncode == 0:
                     ok = True
             except Exception:
@@ -1900,16 +1935,19 @@ class WelcomeWindow(Adw.ApplicationWindow):
                 try:
                     all_done, installed, missing = check_flatpaks_installed_sync()
                     if missing:
-                        subprocess.Popen(["flatpak", "install", "--system", "-y", "--noninteractive", "flathub"] + list(missing))
+                        subprocess.Popen(
+                            ["flatpak", "install", "--system", "-y", "--noninteractive", "flathub", "--"] + sorted(missing),
+                            stdin=subprocess.DEVNULL,
+                        )
                         ok = True
                 except Exception:
                     pass
-            GLib.idle_add(lambda: button.set_sensitive(True))
+            GLib.idle_add(self._enable_retry_btn, button)
 
         threading.Thread(target=run_start, daemon=True).start()
 
     def on_reboot_clicked(self, *_a):
-        subprocess.run(["systemctl", "reboot"], check=False)
+        subprocess.run(["systemctl", "reboot"], stdin=subprocess.DEVNULL, check=False)
 
     def _notify_reboot_required(self):
         if getattr(self, "_reboot_notified", False):
@@ -1930,6 +1968,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
             try:
                 subprocess.run(
                     ["notify-send", "-a", "Sadeem", "-i", "system-reboot-symbolic", title, body],
+                    stdin=subprocess.DEVNULL,
                     check=False,
                 )
             except Exception:
@@ -1994,24 +2033,24 @@ class WelcomeWindow(Adw.ApplicationWindow):
         )
         listbox.append(r1)
 
-        # Mister Download Manager - Real colorful 38x38 icon
-        icon_mdm = create_colorful_app_icon(["misterdownloadmanager", "com.misterdownloadmanager"], ["misterdownloadmanager"], size=38)
-        btn2 = self.create_row_button(t("s2_r2_b"), lambda *a: self.launch_app_smart(["misterdownloadmanager", "com.misterdownloadmanager"], flatpak_id="com.misterdownloadmanager", direct_cmd=["/usr/bin/misterdownloadmanager"]))
+        # Sadeem Store - Real colorful 38x38 icon
+        icon_store = create_colorful_app_icon(["org.sadeem.Store", "sadeem-store"], ["sadeem-store", "system-software-install"], size=38)
+        btn2 = self.create_row_button(t("s2_r2_b"), lambda *a: self.launch_app(["/usr/bin/sadeem-store"], desktop_name="sadeem-store"))
         r2 = self.create_action_row(
             t("s2_r2_t"),
             t("s2_r2_d"),
-            icon_widget=icon_mdm,
+            icon_widget=icon_store,
             suffix_btn=btn2
         )
         listbox.append(r2)
 
-        # ZapFast - Real colorful 38x38 icon
-        icon_zapfast = create_colorful_app_icon(["zapfast", "rocks.zapfast.ZapFast"], ["zapfast"], size=38)
-        btn3 = self.create_row_button(t("s2_r3_b"), lambda *a: self.launch_app_smart(["zapfast", "rocks.zapfast.ZapFast"], flatpak_id="rocks.zapfast.ZapFast", direct_cmd=["/usr/bin/zapfast"]))
+        # Sadeem AI Manager - Real colorful 38x38 icon
+        icon_ai = create_colorful_app_icon(["sadeem-ai-manager", "org.sadeem.AIManager"], ["sadeem-ai-manager", "org.sadeem.AIManager"], size=38)
+        btn3 = self.create_row_button(t("s2_r3_b"), lambda *a: self.launch_app(["/usr/bin/sadeem-ai-manager"], desktop_name="sadeem-ai-manager"))
         r3 = self.create_action_row(
             t("s2_r3_t"),
             t("s2_r3_d"),
-            icon_widget=icon_zapfast,
+            icon_widget=icon_ai,
             suffix_btn=btn3
         )
         listbox.append(r3)
@@ -2147,7 +2186,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
         desktop_id, _, _ = find_desktop_file_and_icon(desktop_candidates)
         if desktop_id:
             try:
-                res = subprocess.run(["gtk-launch", desktop_id], capture_output=True, check=False)
+                res = subprocess.run(["gtk-launch", desktop_id], stdin=subprocess.DEVNULL, capture_output=True, check=False)
                 if res.returncode == 0:
                     return
             except Exception:
@@ -2156,7 +2195,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
         for dt in desktop_candidates:
             clean_name = dt[:-8] if dt.endswith(".desktop") else dt
             try:
-                res = subprocess.run(["gtk-launch", clean_name], capture_output=True, check=False)
+                res = subprocess.run(["gtk-launch", clean_name], stdin=subprocess.DEVNULL, capture_output=True, check=False)
                 if res.returncode == 0:
                     return
             except Exception:
@@ -2164,16 +2203,16 @@ class WelcomeWindow(Adw.ApplicationWindow):
 
         if flatpak_id:
             try:
-                res = subprocess.run(["flatpak", "info", flatpak_id], capture_output=True, text=True, check=False)
+                res = subprocess.run(["flatpak", "info", "--", flatpak_id], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
                 if res.returncode == 0:
-                    subprocess.Popen(["flatpak", "run", flatpak_id])
+                    subprocess.Popen(["flatpak", "run", "--", flatpak_id], stdin=subprocess.DEVNULL)
                     return
             except Exception:
                 pass
 
         if direct_cmd:
             try:
-                subprocess.Popen(direct_cmd)
+                subprocess.Popen(direct_cmd, stdin=subprocess.DEVNULL)
                 return
             except Exception as e:
                 print(f"Error launching {direct_cmd}: {e}", file=sys.stderr)
@@ -2182,28 +2221,28 @@ class WelcomeWindow(Adw.ApplicationWindow):
         """Safely launch applications natively via desktop or direct executable."""
         if desktop_name:
             try:
-                res = subprocess.run(["gtk-launch", desktop_name], capture_output=True, check=False)
+                res = subprocess.run(["gtk-launch", desktop_name], stdin=subprocess.DEVNULL, capture_output=True, check=False)
                 if res.returncode == 0:
                     return
             except Exception:
                 pass
         try:
-            subprocess.Popen(cmd_args)
+            subprocess.Popen(cmd_args, stdin=subprocess.DEVNULL)
         except Exception as e:
             print(f"Error launching {cmd_args}: {e}", file=sys.stderr)
 
     def launch_desktop_or_flatpak(self, app_id):
         """Smart launcher trying desktop file first, flatpak next, and flathub install toast fallback."""
         try:
-            res = subprocess.run(["gtk-launch", app_id], capture_output=True, check=False)
+            res = subprocess.run(["gtk-launch", app_id], stdin=subprocess.DEVNULL, capture_output=True, check=False)
             if res.returncode == 0:
                 return
         except Exception:
             pass
         try:
-            res = subprocess.run(["flatpak", "info", app_id], capture_output=True, text=True, check=False)
+            res = subprocess.run(["flatpak", "info", "--", app_id], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
             if res.returncode == 0:
-                subprocess.Popen(["flatpak", "run", app_id])
+                subprocess.Popen(["flatpak", "run", "--", app_id], stdin=subprocess.DEVNULL)
                 return
         except Exception:
             pass
@@ -2216,7 +2255,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
 
         # Trigger background installation
         try:
-            subprocess.Popen(["flatpak", "install", "-y", "--system", "flathub", app_id])
+            subprocess.Popen(["flatpak", "install", "-y", "--system", "flathub", "--", app_id], stdin=subprocess.DEVNULL)
         except Exception as e:
             print(f"Error triggering flatpak install for {app_id}: {e}", file=sys.stderr)
 
@@ -2312,7 +2351,7 @@ class WelcomeApplication(Adw.Application):
     def do_command_line(self, command_line):
         args = command_line.get_arguments()
         is_autostart = "--autostart" in args or "DESKTOP_AUTOSTART_ID" in os.environ
-        if is_autostart and is_autostart_disabled():
+        if is_autostart and should_skip_autostart():
             return 0
 
         self.activate()
@@ -2331,9 +2370,9 @@ class WelcomeApplication(Adw.Application):
 
 
 def main():
-    # Fast exit for autostart if disabled by user before starting GTK
+    # Fast exit for autostart if disabled by user or greeter session before starting GTK
     is_autostart = "--autostart" in sys.argv or "DESKTOP_AUTOSTART_ID" in os.environ
-    if is_autostart and is_autostart_disabled():
+    if is_autostart and should_skip_autostart():
         sys.exit(0)
 
     GLib.set_prgname("org.sadeem.Welcome")

@@ -1,4 +1,33 @@
 #!/bin/bash
+_sadeem_update_ext_list() {
+    local mode="$1"
+    local current="$2"
+    local a="${3:-}"
+    local b="${4:-}"
+    printf '%s' "$current" | python3 -c "
+import ast, sys
+raw = sys.stdin.read().strip()
+mode, a, b = sys.argv[1], sys.argv[2], sys.argv[3]
+try:
+    if raw.startswith('@as '):
+        raw = raw[4:].strip()
+    arr = ast.literal_eval(raw) if raw else []
+    if not isinstance(arr, list):
+        sys.exit(0)
+    if mode == 'remove':
+        out = [x for x in arr if x not in (a, b)]
+    elif mode == 'replace_or_append':
+        out = [x for x in arr if x != a]
+        if b and b not in out:
+            out.append(b)
+    else:
+        sys.exit(0)
+    print(str(out))
+except Exception:
+    pass
+" "$mode" "$a" "$b" 2>/dev/null
+}
+
 # One-time migration to v3 (Ensure Sadeem Desktop Helper enabled, clean disabled-extensions, capture shortcuts)
 if [ ! -f "$HOME/.config/sadeem/migration-v3.done" ]; then
     mkdir -p "$HOME/.config/sadeem"
@@ -17,16 +46,8 @@ if [ ! -f "$HOME/.config/sadeem/migration-v3.done" ]; then
 
     # 1. Remove EXT from disabled-extensions if present
     DISABLED_EXTS=$(gsettings get org.gnome.shell disabled-extensions 2>/dev/null || echo "[]")
-    if echo "$DISABLED_EXTS" | grep -q "$EXT"; then
-        NEW_DISABLED=$(python3 -c "
-import ast
-try:
-    arr = ast.literal_eval('''$DISABLED_EXTS''')
-    arr = [x for x in arr if x != '$EXT']
-    print(str(arr))
-except Exception:
-    pass
-" 2>/dev/null)
+    if echo "$DISABLED_EXTS" | grep -qF "$EXT"; then
+        NEW_DISABLED=$(_sadeem_update_ext_list remove "$DISABLED_EXTS" "$EXT" "")
         if [ -n "$NEW_DISABLED" ]; then
             gsettings set org.gnome.shell disabled-extensions "$NEW_DISABLED" 2>/dev/null || true
         fi
@@ -34,17 +55,8 @@ except Exception:
 
     # 2. Add EXT to enabled-extensions
     CURRENT_EXTS=$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null || echo "[]")
-    if ! echo "$CURRENT_EXTS" | grep -q "$EXT"; then
-        NEW_EXTS=$(python3 -c "
-import ast
-try:
-    arr = ast.literal_eval('''$CURRENT_EXTS''')
-    if '$EXT' not in arr:
-        arr.append('$EXT')
-    print(str(arr))
-except Exception:
-    pass
-" 2>/dev/null)
+    if ! echo "$CURRENT_EXTS" | grep -qF "$EXT"; then
+        NEW_EXTS=$(_sadeem_update_ext_list replace_or_append "$CURRENT_EXTS" "" "$EXT")
         if [ -n "$NEW_EXTS" ]; then
             gsettings set org.gnome.shell enabled-extensions "$NEW_EXTS" 2>/dev/null || true
         fi
@@ -111,37 +123,13 @@ if [ ! -f "$HOME/.config/sadeem/migration-v6.done" ]; then
     done
 
     DISABLED_EXTS=$(gsettings get org.gnome.shell disabled-extensions 2>/dev/null || echo "[]")
-    NEW_DISABLED=$(python3 -c "
-import ast
-try:
-    raw = '''$DISABLED_EXTS'''.strip()
-    if raw.startswith('@as '):
-        raw = raw[4:].strip()
-    arr = ast.literal_eval(raw) if raw else []
-    arr = [x for x in arr if x not in ('$OLD_BAR', '$NEW_BAR')]
-    print(str(arr))
-except Exception:
-    pass
-" 2>/dev/null)
+    NEW_DISABLED=$(_sadeem_update_ext_list remove "$DISABLED_EXTS" "$OLD_BAR" "$NEW_BAR")
     if [ -n "$NEW_DISABLED" ]; then
         gsettings set org.gnome.shell disabled-extensions "$NEW_DISABLED" 2>/dev/null || true
     fi
 
     CURRENT_EXTS=$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null || echo "[]")
-    NEW_ENABLED=$(python3 -c "
-import ast
-try:
-    raw = '''$CURRENT_EXTS'''.strip()
-    if raw.startswith('@as '):
-        raw = raw[4:].strip()
-    arr = ast.literal_eval(raw) if raw else []
-    out = [x for x in arr if x != '$OLD_BAR']
-    if '$NEW_BAR' not in out:
-        out.append('$NEW_BAR')
-    print(str(out))
-except Exception:
-    pass
-" 2>/dev/null)
+    NEW_ENABLED=$(_sadeem_update_ext_list replace_or_append "$CURRENT_EXTS" "$OLD_BAR" "$NEW_BAR")
     if [ -n "$NEW_ENABLED" ]; then
         gsettings set org.gnome.shell enabled-extensions "$NEW_ENABLED" 2>/dev/null || true
     fi
@@ -152,15 +140,16 @@ except Exception:
     touch "$HOME/.config/sadeem/migration-v6.done"
 fi
 
+RUNTIME_STAMP="${XDG_RUNTIME_DIR:-/tmp}/sadeem-colors-last-${UID:-$(id -u)}"
 gsettings set org.gnome.desktop.interface accent-color 'red' 2>/dev/null || true
 gsettings monitor org.gnome.desktop.interface accent-color | while read -r line; do
     val=$(echo "$line" | awk '{print $NF}' | tr -d "'")
     if [ -n "$val" ] && [ "$val" != "red" ]; then
         gsettings set org.gnome.desktop.interface accent-color 'red' 2>/dev/null || true
         now=$(date +%s)
-        last=$(cat /tmp/sadeem-colors-last 2>/dev/null || echo 0)
+        last=$(cat "$RUNTIME_STAMP" 2>/dev/null || echo 0)
         if [ $((now - last)) -ge 2 ]; then
-            echo "$now" > /tmp/sadeem-colors-last
+            echo "$now" > "$RUNTIME_STAMP"
             /usr/bin/sadeem-colors >/dev/null 2>&1 &
         fi
     fi

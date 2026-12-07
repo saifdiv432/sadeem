@@ -32,6 +32,9 @@ class CaptureUI extends St.Widget {
         this._recordingIndicator = recordingIndicator;
 
         this._isOpen = false;
+        this._destroyed = false;
+        this._openSeq = 0;
+        this._windowShotTimerId = 0;
         this._grab = null;
         this._mode = 'selection'; // 'selection' | 'screen' | 'window'
         this._mediaMode = 'photo'; // 'photo' | 'video'
@@ -756,7 +759,7 @@ class CaptureUI extends St.Widget {
     // --- Open, Close & Modal Lifecycle ---
 
     async open(initialMode = 'selection', initialMedia = 'photo') {
-        if (this._isOpen) return;
+        if (this._isOpen || this._destroyed) return;
 
         // If recording is already active: take silent screenshot immediately
         if (this._isRecording) {
@@ -764,12 +767,15 @@ class CaptureUI extends St.Widget {
             return;
         }
 
+        const openSeq = ++this._openSeq;
         this._snapshotFrozenWindows();
 
         try {
             // Freeze screen directly in GPU memory
             const shooter = new Shell.Screenshot();
             const [content, scale, cursorContent, cursorPoint, cursorScale] = await shooter.screenshot_stage_to_content();
+            if (this._destroyed || openSeq !== this._openSeq)
+                return;
 
             this._frozenContent = content;
             this._frozenScale = scale || 1.0;
@@ -782,9 +788,14 @@ class CaptureUI extends St.Widget {
             this._stageScreenshot.set_content(content);
         } catch (err) {
             console.error('[CaptureUI] Error capturing stage to content: ' + err);
+            if (this._destroyed || openSeq !== this._openSeq)
+                return;
         }
 
-        // Add to uiGroup if not added and always raise above all GNOME layers (ArcMenu, Dash-to-Dock, panel, cursorHalo, popups)
+        if (this._destroyed || openSeq !== this._openSeq)
+            return;
+
+        // Add to uiGroup if not added and always raise above all GNOME layers (panel, cursorHalo, popups)
         if (Main.layoutManager && Main.layoutManager.uiGroup) {
             if (!this.get_parent()) {
                 Main.layoutManager.uiGroup.add_child(this);
@@ -820,6 +831,7 @@ class CaptureUI extends St.Widget {
     }
 
     close() {
+        this._openSeq++;
         if (!this._isOpen && !this.visible) return;
 
         try {
@@ -855,6 +867,11 @@ class CaptureUI extends St.Widget {
     }
 
     destroy() {
+        this._destroyed = true;
+        if (this._windowShotTimerId) {
+            try { GLib.source_remove(this._windowShotTimerId); } catch (_e) {}
+            this._windowShotTimerId = 0;
+        }
         this.close();
         if (this._notifSource) {
             try {
@@ -1499,7 +1516,16 @@ class CaptureUI extends St.Widget {
             const stream = file.replace(null, false, Gio.FileCreateFlags.NONE, null);
 
             const shooter = new Shell.Screenshot();
-            GLib.timeout_add(GLib.PRIORITY_DEFAULT, 80, () => {
+            if (this._windowShotTimerId) {
+                try { GLib.source_remove(this._windowShotTimerId); } catch (_e) {}
+                this._windowShotTimerId = 0;
+            }
+            this._windowShotTimerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 80, () => {
+                this._windowShotTimerId = 0;
+                if (this._destroyed) {
+                    try { stream.close(null); } catch (_e) {}
+                    return GLib.SOURCE_REMOVE;
+                }
                 shooter.screenshot_window(true, this._includeCursor, stream, (obj, res) => {
                     try {
                         shooter.screenshot_window_finish(res);

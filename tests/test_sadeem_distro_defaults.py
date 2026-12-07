@@ -145,5 +145,119 @@ class TestSadeemDistroDefaults(unittest.TestCase):
         self.assertIn("_isWidgetAlive(this._yesterdayRow)", weather_fn)
 
 
+class TestPhase1AuditSadeemRepoFixes(unittest.TestCase):
+    def _repo_path(self, rel: str):
+        from pathlib import Path
+
+        return Path(REPO_ROOT) / rel
+
+    def _load_welcome_module(self):
+        import importlib.machinery
+        import importlib.util
+
+        welcome_path = self._repo_path("files/system/usr/bin/sadeem-welcome")
+        loader = importlib.machinery.SourceFileLoader("sadeem_welcome_mod", str(welcome_path))
+        spec = importlib.util.spec_from_loader(loader.name, loader)
+        module = importlib.util.module_from_spec(spec)
+        loader.exec_module(module)
+        return module
+
+    def test_stale_removed_app_references_cleaned(self):
+        import json
+
+        policies_path = self._repo_path("files/system/usr/lib64/firefox/distribution/policies.json")
+        policies = json.loads(policies_path.read_text(encoding="utf-8"))
+        self.assertNotIn("misterdownloadmanager", json.dumps(policies).lower())
+        self.assertEqual(policies, {"policies": {}})
+
+        mimeapps_path = self._repo_path("files/system/usr/share/applications/mimeapps.list")
+        mimeapps_text = mimeapps_path.read_text(encoding="utf-8")
+        self.assertNotIn("misterdownloadmanager", mimeapps_text.lower())
+
+        welcome_text = self._repo_path("files/system/usr/bin/sadeem-welcome").read_text(encoding="utf-8")
+        lower_welcome = welcome_text.lower()
+        for stale in ("zapfast", "misterdownloadmanager", "arcmenu", "dash to dock"):
+            self.assertNotIn(stale, lower_welcome)
+
+    def test_welcome_translations_complete_and_consistent(self):
+        welcome = self._load_welcome_module()
+        expected_langs = {"en", "ar", "fr", "es", "de", "tr", "ru", "pt", "it", "zh"}
+        self.assertEqual(set(welcome.WELCOME_TRANSLATIONS.keys()), expected_langs)
+        en_keys = set(welcome.WELCOME_TRANSLATIONS["en"].keys())
+        self.assertEqual(len(en_keys), 77)
+        for lang, entries in welcome.WELCOME_TRANSLATIONS.items():
+            self.assertEqual(set(entries.keys()), en_keys, f"Mismatch in locale {lang}")
+            self.assertNotIn("ZapFast", entries.get("s2_r3_t", ""))
+            self.assertNotIn("Mister", entries.get("s2_r2_t", ""))
+
+    def test_accent_watcher_hardened_and_valid_bash(self):
+        import subprocess
+
+        watcher_path = self._repo_path("files/system/usr/bin/sadeem-accent-watcher")
+        src = watcher_path.read_text(encoding="utf-8")
+        self.assertNotIn("'''$", src)
+        self.assertNotIn('"""$', src)
+        self.assertNotIn("/tmp/sadeem-colors-last\n", src)
+        self.assertIn("sys.stdin", src)
+        self.assertIn("XDG_RUNTIME_DIR", src)
+        self.assertIn("_sadeem_update_ext_list", src)
+
+        res = subprocess.run(["bash", "-n", str(watcher_path)], capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
+
+    def test_welcome_autostart_guard_and_subprocesses(self):
+        import os
+        from unittest import mock
+
+        welcome = self._load_welcome_module()
+        welcome_src = self._repo_path("files/system/usr/bin/sadeem-welcome").read_text(encoding="utf-8")
+        self.assertIn("stdin=subprocess.DEVNULL", welcome_src)
+        self.assertIn('["flatpak", "info", "--", app_id]', welcome_src)
+        self.assertIn('["flatpak", "install", "-y", "--system", "flathub", "--", app_id]', welcome_src)
+
+        with mock.patch.object(welcome, "is_autostart_disabled", return_value=False):
+            with mock.patch.dict(os.environ, {"XDG_SESSION_CLASS": "greeter", "USER": "saifeldin"}, clear=False):
+                self.assertTrue(welcome.should_skip_autostart())
+            with mock.patch.dict(os.environ, {"XDG_SESSION_CLASS": "user", "USER": "gdm"}, clear=False):
+                self.assertTrue(welcome.should_skip_autostart())
+            with mock.patch.dict(os.environ, {"XDG_SESSION_CLASS": "user", "USER": "saifeldin"}, clear=False):
+                self.assertFalse(welcome.should_skip_autostart())
+
+        with mock.patch.object(welcome, "is_autostart_disabled", return_value=True):
+            with mock.patch.dict(os.environ, {"XDG_SESSION_CLASS": "user", "USER": "saifeldin"}, clear=False):
+                self.assertTrue(welcome.should_skip_autostart())
+
+    def test_welcome_window_destroy_guards(self):
+        welcome = self._load_welcome_module()
+        if welcome.Gtk.init_check() is False:
+            self.skipTest("GTK display unavailable")
+        win = welcome.WelcomeWindow()
+        try:
+            self.assertFalse(win._destroyed)
+            win._on_destroy()
+            self.assertTrue(win._destroyed)
+            self.assertFalse(win._flatpak_monitoring)
+            self.assertIs(win._scroll_to_slide_one(), False)
+            self.assertIs(win._apply_flatpak_update({}), False)
+            btn = welcome.Gtk.Button()
+            self.assertIs(win._enable_retry_btn(btn), False)
+        finally:
+            win.destroy()
+
+    def test_gnome_extension_async_and_timer_guards(self):
+        ext_dir = self._repo_path("files/system/usr/share/gnome-shell/extensions/sadeem-desktop-helper@sadeem.os")
+        capture_ui = (ext_dir / "captureUI.js").read_text(encoding="utf-8")
+        capture_helper = (ext_dir / "captureHelper.js").read_text(encoding="utf-8")
+
+        self.assertIn("_openSeq", capture_ui)
+        self.assertIn("_windowShotTimerId", capture_ui)
+        self.assertIn("GLib.source_remove(this._windowShotTimerId)", capture_ui)
+        self.assertNotIn("ArcMenu", capture_ui)
+        self.assertNotIn("Dash-to-Dock", capture_ui)
+
+        self.assertIn("_windowCaptureTimerId", capture_helper)
+        self.assertIn("GLib.source_remove(this._windowCaptureTimerId)", capture_helper)
+
+
 if __name__ == "__main__":
     unittest.main()
