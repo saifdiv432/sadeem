@@ -277,7 +277,7 @@ modules:
           `# Shared desktop-agnostic system tools & apps (Silverblue & Kinoite)` \
           https://github.com/saifdiv432/sadeem-atomic-tools/releases/download/v1.0.2/sadeem-atomic-tools-1.0.2-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-system/releases/download/v2.1.4/sadeem-system-2.1.4-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-store/releases/download/v1.1.2/sadeem-store-1.1.2-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-store/releases/download/v1.1.3/sadeem-store-1.1.3-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-video/releases/download/v1.0.1/sadeem-video-1.0.1-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-video-editor/releases/download/v1.0.1/sadeem-video-editor-1.0.1-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-gallery/releases/download/v1.0.1/sadeem-gallery-1.0.1-1.noarch.rpm \
