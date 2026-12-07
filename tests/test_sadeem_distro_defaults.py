@@ -266,8 +266,14 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
         return Path(REPO_ROOT) / rel
 
     def test_duplicate_files_systemd_removed(self):
-        self.assertFalse(self._repo_path("files/systemd").exists())
-
+        # BlueBuild's systemd module reads distro-owned units from files/systemd/,
+        # while sadeem-atomic-tools units must not be duplicated here.
+        from pathlib import Path as _P
+        systemd_dir = _P(REPO_ROOT) / "files" / "systemd"
+        self.assertTrue((systemd_dir / "system" / "flatpak-configure-languages.service").is_file())
+        self.assertTrue((systemd_dir / "system" / "sadeem-theme-overrides.service").is_file())
+        self.assertFalse((systemd_dir / "system" / "sadeem-flatpak-setup.service").exists())
+        self.assertFalse((systemd_dir / "user" / "sadeem-init-sandbox.service").exists())
     def test_mimeapps_files_unified_for_pkg_installer(self):
         xdg_mime = self._repo_path("files/system/etc/xdg/mimeapps.list").read_text(encoding="utf-8")
         usr_mime = self._repo_path("files/system/usr/share/applications/mimeapps.list").read_text(encoding="utf-8")
