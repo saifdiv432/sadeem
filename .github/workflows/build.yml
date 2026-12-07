@@ -28,6 +28,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends \
             libglib2.0-bin \
+            desktop-file-utils \
             python3-yaml \
             python3-gi \
             python3-pil \
@@ -49,6 +50,23 @@ jobs:
               print('YAML OK:', p)
           "
 
+      - name: Validate JSON configs
+        run: |
+          python3 -B -c "
+          import glob, json
+          paths = sorted(glob.glob('files/**/*.json', recursive=True) + glob.glob('.github/**/*.json', recursive=True))
+          assert paths, 'No JSON files found'
+          for p in paths:
+              with open(p, 'r', encoding='utf-8') as f:
+                  json.load(f)
+              print('JSON OK:', p)
+          "
+
+      - name: Validate desktop entry files
+        run: |
+          desktop-file-validate files/system/usr/share/applications/*.desktop files/system/etc/xdg/autostart/*.desktop
+          echo "Desktop entries OK"
+
       - name: Validate GSettings schemas
         run: |
           glib-compile-schemas --strict --dry-run files/system/usr/share/glib-2.0/schemas
@@ -64,7 +82,9 @@ jobs:
           python3 -B -c "
           import os, py_compile, tempfile
           targets = []
-          for root_dir in ('files', 'tests'):
+          for root_dir in ('files', 'tests', '.github/scripts'):
+              if not os.path.isdir(root_dir):
+                  continue
               for r, _, fs in os.walk(root_dir):
                   for f in sorted(fs):
                       p = os.path.join(r, f)
@@ -88,7 +108,7 @@ jobs:
         run: |
           set -e
           count=0
-          for f in files/scripts/*.sh files/system/usr/bin/* files/system/usr/libexec/*; do
+          for f in .github/scripts/*.sh files/system/usr/bin/* files/system/usr/libexec/*; do
             [ -f "$f" ] || continue
             first_line=$(head -n 1 "$f")
             case "$first_line" in
@@ -121,8 +141,8 @@ jobs:
 
       - name: Run headless Ubuntu-compatible unit tests
         run: |
-          xvfb-run -a env GDK_BACKEND=x11 GSK_RENDERER=cairo python3 -B -m unittest \
-            tests.test_sadeem_distro_defaults \
+          xvfb-run -a env GDK_BACKEND=x11 GSK_RENDERER=cairo python3 -B -W default -m unittest \
+            discover -s tests \
             -v
 
   bluebuild:

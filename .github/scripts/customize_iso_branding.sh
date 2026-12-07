@@ -25,7 +25,7 @@ echo "=================================================="
 echo "Customizing Anaconda WebUI, Cockpit & Plymouth in: $ISO_ABS"
 echo "=================================================="
 
-WORK_DIR=$(mktemp -d)
+WORK_DIR=$(mktemp -d -p "${TMPDIR:-$BASE_DIR}" sadeem-iso-work.XXXXXX)
 trap 'rm -rf "$WORK_DIR"' EXIT
 
 cd "$WORK_DIR"
@@ -282,15 +282,20 @@ EOF
 }
 '
 
-  # Explicitly materialize and patch live and default userChrome.css
-  UC_TARGETS=(
-    "squashfs-root/usr/share/anaconda/firefox-theme/live/chrome/userChrome.css"
-    "squashfs-root/usr/share/anaconda/firefox-theme/default/chrome/userChrome.css"
-  )
-  while IFS= read -r extra_uc; do
-    if [ -n "$extra_uc" ]; then
-      UC_TARGETS+=("$extra_uc")
+  # Explicitly materialize and patch live and default userChrome.css (deduplicated)
+  UC_TARGETS=()
+  declare -A UC_SEEN=()
+  _add_uc_target() {
+    local target="$1"
+    if [ -n "$target" ] && [ -z "${UC_SEEN[$target]+x}" ]; then
+      UC_SEEN["$target"]=1
+      UC_TARGETS+=("$target")
     fi
+  }
+  _add_uc_target "squashfs-root/usr/share/anaconda/firefox-theme/live/chrome/userChrome.css"
+  _add_uc_target "squashfs-root/usr/share/anaconda/firefox-theme/default/chrome/userChrome.css"
+  while IFS= read -r extra_uc; do
+    _add_uc_target "$extra_uc"
   done < <(find squashfs-root/usr/share/anaconda \( -type f -o -type l \) -name "userChrome.css" 2>/dev/null || true)
 
   for uc_file in "${UC_TARGETS[@]}"; do

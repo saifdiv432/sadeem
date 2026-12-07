@@ -259,5 +259,112 @@ class TestPhase1AuditSadeemRepoFixes(unittest.TestCase):
         self.assertIn("GLib.source_remove(this._windowCaptureTimerId)", capture_helper)
 
 
+class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
+    def _repo_path(self, rel: str):
+        from pathlib import Path
+
+        return Path(REPO_ROOT) / rel
+
+    def test_duplicate_files_systemd_removed(self):
+        self.assertFalse(self._repo_path("files/systemd").exists())
+
+    def test_mimeapps_files_unified_for_pkg_installer(self):
+        xdg_mime = self._repo_path("files/system/etc/xdg/mimeapps.list").read_text(encoding="utf-8")
+        usr_mime = self._repo_path("files/system/usr/share/applications/mimeapps.list").read_text(encoding="utf-8")
+        self.assertEqual(xdg_mime, usr_mime)
+        for mime in (
+            "application/x-rpm=sadeem-pkg-installer.desktop",
+            "application/vnd.debian.binary-package=sadeem-pkg-installer.desktop",
+            "application/x-deb=sadeem-pkg-installer.desktop",
+        ):
+            self.assertIn(mime, xdg_mime)
+
+    def test_capture_i18n_keys_consistent_across_all_locales(self):
+        import json
+        import subprocess
+        import tempfile
+
+        i18n_src = self._repo_path(
+            "files/system/usr/share/gnome-shell/extensions/sadeem-desktop-helper@sadeem.os/captureI18n.js"
+        ).read_text(encoding="utf-8")
+        start = i18n_src.index("export const SUPPORTED_LANGUAGES")
+        end = i18n_src.index("\n};\n", start) + 4
+        snippet = i18n_src[start:end] + (
+            "\nprint(JSON.stringify({"
+            "langs: SUPPORTED_LANGUAGES, "
+            "stringsKeys: Object.fromEntries(Object.entries(STRINGS).map(([k, v]) => [k, Object.keys(v).sort()]))"
+            "}));\n"
+        )
+        with tempfile.NamedTemporaryFile("w", suffix=".mjs", encoding="utf-8") as tmp:
+            tmp.write(snippet)
+            tmp.flush()
+            res = subprocess.run(["gjs", "-m", tmp.name], capture_output=True, text=True, check=True)
+        payload = json.loads(res.stdout)
+        langs = set(payload["langs"])
+        self.assertEqual(langs, {"ar", "en", "fr", "es", "de", "tr", "ru", "pt", "it", "zh"})
+        strings_keys = payload["stringsKeys"]
+        self.assertEqual(set(strings_keys.keys()), langs)
+        en_keys = strings_keys["en"]
+        self.assertTrue(len(en_keys) > 40)
+        for lang, keys in strings_keys.items():
+            self.assertEqual(keys, en_keys, f"captureI18n.js key mismatch in {lang}")
+
+    def test_lock_clock_uses_number_is_finite_for_coordinates(self):
+        clock_js = self._repo_path(
+            "files/system/usr/share/gnome-shell/extensions/adwaita-lock-clock@saifeldin.osama/extension.js"
+        ).read_text(encoding="utf-8")
+        self.assertIn("Number.isFinite(lat)", clock_js)
+        self.assertIn("Number.isFinite(lon)", clock_js)
+        self.assertNotIn("if (geo && geo.success !== false && geo.latitude && geo.longitude)", clock_js)
+
+    def test_branding_script_tmpdir_and_deduplicated_uc_targets(self):
+        import subprocess
+
+        script_path = self._repo_path(".github/scripts/customize_iso_branding.sh")
+        src = script_path.read_text(encoding="utf-8")
+        self.assertIn('mktemp -d -p "${TMPDIR:-$BASE_DIR}"', src)
+        self.assertIn("_add_uc_target", src)
+        self.assertIn("UC_SEEN", src)
+        res = subprocess.run(["bash", "-n", str(script_path)], capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
+
+    def test_welcome_escape_and_locale_fallback(self):
+        import importlib.machinery
+        import importlib.util
+        import os
+        from unittest import mock
+
+        welcome_path = self._repo_path("files/system/usr/bin/sadeem-welcome")
+        loader = importlib.machinery.SourceFileLoader("sadeem_welcome_p2", str(welcome_path))
+        spec = importlib.util.spec_from_loader(loader.name, loader)
+        welcome = importlib.util.module_from_spec(spec)
+        loader.exec_module(welcome)
+
+        clean_env = {k: v for k, v in os.environ.items() if k not in ("LC_ALL", "LC_MESSAGES", "LANGUAGE", "LANG")}
+        with mock.patch.dict(os.environ, clean_env, clear=True):
+            with mock.patch.object(welcome.locale, "getlocale", return_value=("ar_EG", "UTF-8")):
+                self.assertEqual(welcome.get_language(), "ar")
+
+        if welcome.Gtk.init_check() is False:
+            self.skipTest("GTK display unavailable")
+        win = welcome.WelcomeWindow()
+        try:
+            with mock.patch.object(win, "close") as mock_close:
+                self.assertTrue(win._on_key_pressed(None, welcome.Gdk.KEY_Escape, 0, 0))
+                mock_close.assert_called_once()
+                self.assertFalse(win._on_key_pressed(None, welcome.Gdk.KEY_Return, 0, 0))
+        finally:
+            win.destroy()
+
+    def test_build_workflow_checks_current_paths(self):
+        yml_text = self._repo_path(".github/workflows/build.yml").read_text(encoding="utf-8")
+        self.assertNotIn("files/scripts/*.sh", yml_text)
+        self.assertIn(".github/scripts/*.sh", yml_text)
+        self.assertIn(".github/scripts", yml_text)
+        self.assertIn("desktop-file-validate", yml_text)
+        self.assertIn("json.load", yml_text)
+        self.assertIn("GSK_RENDERER=cairo", yml_text)
+
+
 if __name__ == "__main__":
     unittest.main()

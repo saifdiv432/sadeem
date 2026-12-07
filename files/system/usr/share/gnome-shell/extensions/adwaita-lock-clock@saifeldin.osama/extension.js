@@ -1692,9 +1692,17 @@ export default class AdwaitaLockClockExtension extends Extension {
         if (!isManual) {
             const geo = await this._httpGetJson('https://ipwho.is/');
             if (!this._enabled || gen !== this._weatherGeneration) return;
-            if (geo && geo.success !== false && geo.latitude && geo.longitude) {
-                this._state.lat = Number(geo.latitude);
-                this._state.lon = Number(geo.longitude);
+            const lat = geo ? Number(geo.latitude) : NaN;
+            const lon = geo ? Number(geo.longitude) : NaN;
+            if (
+                geo &&
+                geo.success !== false &&
+                geo.latitude !== null && geo.latitude !== undefined && geo.latitude !== '' &&
+                geo.longitude !== null && geo.longitude !== undefined && geo.longitude !== '' &&
+                Number.isFinite(lat) && Number.isFinite(lon)
+            ) {
+                this._state.lat = lat;
+                this._state.lon = lon;
                 if (geo.city) this._state.city = geo.city;
                 if (geo.country_code) this._state.countryCode = String(geo.country_code).toUpperCase();
                 if (geo.timezone && geo.timezone.id) this._state.timeZone = geo.timezone.id;
