@@ -287,8 +287,8 @@ modules:
           https://github.com/saifdiv432/rumman/releases/download/v1.0.0/rumman-1.0.0-1.noarch.rpm \
           `# GNOME Shell extensions & helpers (Silverblue only; omit for Kinoite)` \
           https://github.com/saifdiv432/rumman/releases/download/v1.0.0/rumman-gnome-helper-1.0.0-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-bar/releases/download/v1.2.0/sadeem-bar-1.2.0-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-menu/releases/download/v1.2.3/sadeem-menu-1.2.3-1.noarch.rpm
+          https://github.com/saifdiv432/sadeem-bar/releases/download/v1.2.1/sadeem-bar-1.2.1-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-menu/releases/download/v1.2.4/sadeem-menu-1.2.4-1.noarch.rpm
 
   # ============================================================================
   # 4. SADEEM SYSTEM FILES & ASSETS
