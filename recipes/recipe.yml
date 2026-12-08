@@ -86,6 +86,7 @@ modules:
       - usbutils
       - fwupd
       - mokutil
+      - kernel-devel-matched
 
       # Rumman media converters & processors (ffmpeg is provided by pre-installed ffmpeg-free + libavcodec-freeworld)
       - ImageMagick
