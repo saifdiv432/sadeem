@@ -572,7 +572,26 @@ class CaptureUI extends St.Widget {
         this._settingsPopup.add_child(codecBox);
     }
 
+    _isSessionLocked() {
+        return Boolean(Main.sessionMode?.isLocked);
+    }
+
+    syncLockState() {
+        const locked = this._isSessionLocked();
+        if (this._mediaBox) this._mediaBox.visible = !locked;
+        if (this._videoBtn) this._videoBtn.visible = !locked;
+        if (this._modeBtnWindow) this._modeBtnWindow.visible = !locked;
+        if (locked) {
+            this._settingsMenuOpen = false;
+            if (this._settingsPopup) this._settingsPopup.visible = false;
+            if (this._videoSettingsRow) this._videoSettingsRow.visible = false;
+            if (this._mediaMode === 'video') this._setMediaMode('photo');
+            if (this._mode === 'window') this._setMode('selection');
+        }
+    }
+
     _loadMicrophonesAsync() {
+        if (this._isSessionLocked()) return;
         try {
             const sub = new Gio.Subprocess({
                 argv: ['pactl', 'list', 'sources', 'short'],
@@ -611,6 +630,8 @@ class CaptureUI extends St.Widget {
     // --- State & Mode Transitions ---
 
     _setMode(mode) {
+        if (this._isSessionLocked() && mode === 'window')
+            mode = 'selection';
         this._mode = mode;
         this._setActorClassState(this._modeBtnSelection, 'sadeem-capture-mode-btn-active', mode === 'selection');
         this._setActorClassState(this._modeBtnScreen, 'sadeem-capture-mode-btn-active', mode === 'screen');
@@ -644,6 +665,8 @@ class CaptureUI extends St.Widget {
     }
 
     _setMediaMode(mediaMode) {
+        if (this._isSessionLocked() && mediaMode === 'video')
+            mediaMode = 'photo';
         this._mediaMode = mediaMode;
         this._setActorClassState(this._photoBtn, 'sadeem-capture-icon-btn-active', mediaMode === 'photo');
         this._setActorClassState(this._videoBtn, 'sadeem-capture-icon-btn-active', mediaMode === 'video');
@@ -662,6 +685,7 @@ class CaptureUI extends St.Widget {
     }
 
     _toggleMediaMode() {
+        if (this._isSessionLocked()) return;
         this._setMediaMode(this._mediaMode === 'photo' ? 'video' : 'photo');
     }
 
@@ -734,6 +758,10 @@ class CaptureUI extends St.Widget {
     }
 
     _snapshotFrozenWindows() {
+        if (this._isSessionLocked()) {
+            this._frozenWindows = [];
+            return;
+        }
         const snapshot = [];
         try {
             const activeWorkspace = global.workspace_manager.get_active_workspace();
@@ -760,6 +788,23 @@ class CaptureUI extends St.Widget {
 
     async open(initialMode = 'selection', initialMedia = 'photo') {
         if (this._isOpen || this._destroyed) return;
+
+        const isLocked = this._isSessionLocked();
+        const isVideoReq = initialMedia === 'video' || initialMode === 'video' || initialMode === '--video' || initialMode === 'screencast' || initialMode === 1;
+        if (isLocked && isVideoReq) {
+            return;
+        }
+        if (isVideoReq) {
+            initialMedia = 'video';
+            initialMode = 'selection';
+        } else if (typeof initialMode !== 'string' || !['selection', 'screen', 'window'].includes(initialMode)) {
+            initialMode = 'selection';
+        }
+        if (isLocked) {
+            initialMedia = 'photo';
+            if (initialMode === 'window')
+                initialMode = 'selection';
+        }
 
         // If recording is already active: take silent screenshot immediately
         if (this._isRecording) {
@@ -812,9 +857,12 @@ class CaptureUI extends St.Widget {
         this._lastCursorType = null;
         this._lastScreenHighlightMon = null;
 
-        // Safely push modal
+        // Safely push modal with UNLOCK_SCREEN action mode when locked
         try {
-            this._grab = Main.pushModal(this);
+            const actionMode = this._isSessionLocked()
+                ? Shell.ActionMode.UNLOCK_SCREEN
+                : Shell.ActionMode.POPUP;
+            this._grab = Main.pushModal(this, { actionMode });
         } catch (e) {
             console.error('[CaptureUI] pushModal failed: ' + e);
         }
@@ -828,6 +876,7 @@ class CaptureUI extends St.Widget {
         this._syncToggleButtons();
         this._setMode(initialMode);
         this._setMediaMode(initialMedia);
+        this.syncLockState();
     }
 
     close() {
@@ -1057,10 +1106,12 @@ class CaptureUI extends St.Widget {
                 return Clutter.EVENT_STOP;
             }
             if (sym === Clutter.KEY_3) {
+                if (this._isSessionLocked()) return Clutter.EVENT_STOP;
                 this._setMode('window');
                 return Clutter.EVENT_STOP;
             }
             if (sym === Clutter.KEY_v || sym === Clutter.KEY_V) {
+                if (this._isSessionLocked()) return Clutter.EVENT_STOP;
                 this._toggleMediaMode();
                 return Clutter.EVENT_STOP;
             }
@@ -1257,7 +1308,7 @@ class CaptureUI extends St.Widget {
     // --- Capture & Recording Execution ---
 
     _triggerCapture() {
-        if (this._mediaMode === 'photo') {
+        if (this._isSessionLocked() || this._mediaMode === 'photo') {
             this._capturePhoto();
         } else {
             this._startVideoRecording();
@@ -1486,6 +1537,7 @@ class CaptureUI extends St.Widget {
     }
 
     captureWindowNow(windowId) {
+        if (this._isSessionLocked()) return false;
         try {
             let targetWin = null;
             if (global.get_window_actors) {
@@ -1585,6 +1637,7 @@ class CaptureUI extends St.Widget {
     }
 
     _launchBackgroundCommand(argv) {
+        if (this._isSessionLocked()) return;
         try {
             const scoped = new Gio.Subprocess({
                 argv: ['systemd-run', '--user', '--scope', '--quiet', ...argv],
@@ -1606,6 +1659,7 @@ class CaptureUI extends St.Widget {
     }
 
     _showFileInFolder(filePath) {
+        if (this._isSessionLocked()) return;
         const file = Gio.File.new_for_path(filePath);
         const uri = file.get_uri();
         try {
@@ -1633,6 +1687,7 @@ class CaptureUI extends St.Widget {
     }
 
     _openParentFolderFallback(file) {
+        if (this._isSessionLocked()) return;
         try {
             const parent = file.get_parent();
             if (parent) {
@@ -1677,27 +1732,32 @@ class CaptureUI extends St.Widget {
                 gicon,
             });
 
-            notification.addAction(I18n.t('notif_action_edit'), () => {
-                try { Main.overview?.hide(); } catch (e) {}
-                try { Main.panel?.closeCalendar?.(); } catch (e) {}
-                if (isVideo) {
-                    this._launchBackgroundCommand(['sadeem-video-editor', filePath]);
-                } else {
-                    this._launchBackgroundCommand(['sadeem-gallery', '--edit', filePath]);
-                }
-            });
+            if (!this._isSessionLocked()) {
+                notification.addAction(I18n.t('notif_action_edit'), () => {
+                    if (this._isSessionLocked()) return;
+                    try { Main.overview?.hide(); } catch (e) {}
+                    try { Main.panel?.closeCalendar?.(); } catch (e) {}
+                    if (isVideo) {
+                        this._launchBackgroundCommand(['sadeem-video-editor', filePath]);
+                    } else {
+                        this._launchBackgroundCommand(['sadeem-gallery', '--edit', filePath]);
+                    }
+                });
 
-            notification.addAction(I18n.t('notif_action_show_folder'), () => {
-                try { Main.overview?.hide(); } catch (e) {}
-                try { Main.panel?.closeCalendar?.(); } catch (e) {}
-                this._showFileInFolder(filePath);
-            });
+                notification.addAction(I18n.t('notif_action_show_folder'), () => {
+                    if (this._isSessionLocked()) return;
+                    try { Main.overview?.hide(); } catch (e) {}
+                    try { Main.panel?.closeCalendar?.(); } catch (e) {}
+                    this._showFileInFolder(filePath);
+                });
 
-            notification.connect('activated', () => {
-                try { Main.overview?.hide(); } catch (e) {}
-                try { Main.panel?.closeCalendar?.(); } catch (e) {}
-                this._launchBackgroundCommand(['sadeem-gallery', filePath]);
-            });
+                notification.connect('activated', () => {
+                    if (this._isSessionLocked()) return;
+                    try { Main.overview?.hide(); } catch (e) {}
+                    try { Main.panel?.closeCalendar?.(); } catch (e) {}
+                    this._launchBackgroundCommand(['sadeem-gallery', filePath]);
+                });
+            }
 
             source.addNotification(notification);
         } catch (err) {
@@ -1708,6 +1768,10 @@ class CaptureUI extends St.Widget {
     // --- Video Recorder Integration ---
 
     _startVideoRecording() {
+        if (this._isSessionLocked()) {
+            this.close();
+            return;
+        }
         const [cx, cy] = global.get_pointer();
         const monitor = this._findMonitorAt(cx, cy) || Main.layoutManager.primaryMonitor;
         const monitorIndex = (Main.layoutManager.monitors ? Main.layoutManager.monitors.indexOf(monitor) : 0);

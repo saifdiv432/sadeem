@@ -79,10 +79,50 @@ const ACCENT_PALETTES = {
     pink:      { darkHex: '#f995c7', darkRgb: [0.98, 0.58, 0.78], lightHex: '#9d174d', lightRgb: [0.62, 0.09, 0.30] },
     purple:    { darkHex: '#dfa3f8', darkRgb: [0.87, 0.64, 0.97], lightHex: '#6b21a8', lightRgb: [0.42, 0.13, 0.66] },
     slate:     { darkHex: '#b8cce0', darkRgb: [0.72, 0.80, 0.88], lightHex: '#334155', lightRgb: [0.20, 0.25, 0.33] },
-    burgundy:  { darkHex: '#f28b9f', darkRgb: [0.95, 0.55, 0.62], lightHex: '#800020', lightRgb: [0.50, 0.00, 0.13] },
+    burgundy:  { darkHex: '#f28b9f', darkRgb: [0.95, 0.55, 0.62], lightHex: '#7a1c33', lightRgb: [0.48, 0.11, 0.20] },
     turquoise: { darkHex: '#5ce1e6', darkRgb: [0.36, 0.88, 0.90], lightHex: '#006d6f', lightRgb: [0.00, 0.43, 0.44] },
     silver:    { darkHex: '#e2e8f0', darkRgb: [0.89, 0.91, 0.94], lightHex: '#475569', lightRgb: [0.28, 0.33, 0.41] },
 };
+
+const GTK_CSS_ACCENT_HEX_MAP = {
+    '#7a1c33': 'burgundy',
+    '#800020': 'burgundy',
+    '#135d66': 'teal',
+    '#008080': 'teal',
+    '#1c71d8': 'blue',
+    '#3584e4': 'blue',
+    '#2ec27e': 'green',
+    '#e5a50a': 'yellow',
+    '#813d9c': 'purple',
+    '#9141ac': 'purple',
+    '#e66100': 'orange',
+    '#c01c28': 'red',
+    '#f66151': 'pink',
+    '#5e5c64': 'slate',
+};
+
+function resolveSystemAccentId(interfaceSettings) {
+    try {
+        const cssPath = GLib.build_filenamev([GLib.get_home_dir(), '.config', 'gtk-4.0', 'gtk.css']);
+        if (GLib.file_test(cssPath, GLib.FileTest.EXISTS)) {
+            const [ok, bytes] = GLib.file_get_contents(cssPath);
+            if (ok && bytes) {
+                const text = new TextDecoder('utf-8').decode(bytes);
+                const match = text.match(/(?:--accent-bg-color\s*:|@define-color\s+accent_bg_color\s+)(#[0-9a-fA-F]{6})\b/);
+                if (match) {
+                    const mapped = GTK_CSS_ACCENT_HEX_MAP[match[1].toLowerCase()];
+                    if (mapped) return mapped;
+                }
+            }
+        }
+    } catch (e) {}
+    if (interfaceSettings) {
+        try {
+            return interfaceSettings.get_string('accent-color') || 'burgundy';
+        } catch (e) {}
+    }
+    return 'burgundy';
+}
 
 function buildMetricSvg(key, strokeHex) {
     const svgs = {
@@ -352,6 +392,10 @@ export default class AdwaitaLockClockExtension extends Extension {
         this._clockCanvas = null;
         this._infoRect = null;
         this._weatherSection = null;
+        this._weatherHeroRow = null;
+        this._weatherStartStack = null;
+        this._weatherTempIconRow = null;
+        this._weatherEndStack = null;
         this._lblCurrentTemp = null;
         this._iconMainWeather = null;
         this._lblCityStatusSub = null;
@@ -372,6 +416,13 @@ export default class AdwaitaLockClockExtension extends Extension {
         this._lblGregorian = null;
         this._lblDateSep = null;
         this._lblSecondaryDate = null;
+        this._lblDateMinimal = null;
+        this._dateBadgeRow = null;
+        this._dateBadgeBox = null;
+        this._lblBadgeDay = null;
+        this._lblBadgeWeekday = null;
+        this._lblBadgeMonthYear = null;
+        this._lblBadgeSecondary = null;
     }
 
     _disconnectDialogSignals() {
@@ -465,17 +516,13 @@ export default class AdwaitaLockClockExtension extends Extension {
     }
 
     _getActiveAccent() {
-        let accentName = 'blue';
+        let accentName = 'burgundy';
         if (this._settings && this._settings.get_boolean('use-system-accent') && this._interfaceSettings) {
-            try {
-                accentName = this._interfaceSettings.get_string('accent-color') || 'blue';
-            } catch (e) {
-                accentName = 'blue';
-            }
+            accentName = resolveSystemAccentId(this._interfaceSettings);
         } else if (this._settings) {
-            accentName = this._settings.get_string('custom-accent') || 'blue';
+            accentName = this._settings.get_string('custom-accent') || 'burgundy';
         }
-        const pal = ACCENT_PALETTES[accentName] || ACCENT_PALETTES.blue;
+        const pal = ACCENT_PALETTES[accentName] || ACCENT_PALETTES.burgundy;
         const isLight = this._isLightTheme();
         return {
             hex: isLight ? pal.lightHex : pal.darkHex,
@@ -575,6 +622,7 @@ export default class AdwaitaLockClockExtension extends Extension {
 
         if (promptActive) {
             if (this._customShell.visible) {
+                this._customShell.translation_x = 0;
                 this._customShell.translation_y = 0;
                 this._customShell.hide();
             }
@@ -607,12 +655,13 @@ export default class AdwaitaLockClockExtension extends Extension {
 
         const [, anchorY] = anchorActor.get_transformed_position();
         const [, anchorH] = anchorActor.get_transformed_size();
-        const [, shellY] = this._customShell.get_transformed_position();
+        const [shellX, shellY] = this._customShell.get_transformed_position();
+        const [shellW] = this._customShell.get_transformed_size();
         if (anchorH <= 0) return;
 
         const vPct = (this._settings ? this._settings.get_int('vertical-position') : 50) / 100.0;
         const anchorCenterY = anchorY + (anchorH / 2);
-        const targetCenterY = monitor.height * vPct;
+        const targetCenterY = monitor.y + (monitor.height * vPct);
         let deltaY = targetCenterY - anchorCenterY;
 
         const projectedTopY = shellY + deltaY;
@@ -622,6 +671,21 @@ export default class AdwaitaLockClockExtension extends Extension {
 
         if (Math.abs(deltaY) > 1.5) {
             this._customShell.translation_y += Math.round(deltaY);
+        }
+
+        if (shellW > 0) {
+            const hPos = this._settings ? (this._settings.get_string('horizontal-position') || 'center') : 'center';
+            const edgePad = Math.max(48, Math.round(monitor.width * 0.06));
+            let targetCenterX = monitor.x + (monitor.width / 2);
+            if (hPos === 'left') {
+                targetCenterX = monitor.x + edgePad + (shellW / 2);
+            } else if (hPos === 'right') {
+                targetCenterX = monitor.x + monitor.width - edgePad - (shellW / 2);
+            }
+            const deltaX = targetCenterX - (shellX + (shellW / 2));
+            if (Math.abs(deltaX) > 1.5) {
+                this._customShell.translation_x += Math.round(deltaX);
+            }
         }
     }
 
@@ -765,6 +829,7 @@ export default class AdwaitaLockClockExtension extends Extension {
             style_class: 'adw-weather-hero-row',
             x_expand: true,
         });
+        this._weatherHeroRow = heroRow;
 
         const startStack = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
@@ -772,6 +837,7 @@ export default class AdwaitaLockClockExtension extends Extension {
             x_align: Clutter.ActorAlign.START,
             y_align: Clutter.ActorAlign.CENTER,
         });
+        this._weatherStartStack = startStack;
 
         const tempIconRow = new St.BoxLayout({
             orientation: Clutter.Orientation.HORIZONTAL,
@@ -779,6 +845,7 @@ export default class AdwaitaLockClockExtension extends Extension {
             x_align: Clutter.ActorAlign.START,
             y_align: Clutter.ActorAlign.CENTER,
         });
+        this._weatherTempIconRow = tempIconRow;
         this._lblCurrentTemp = new St.Label({
             text: '--°',
             style_class: 'adw-current-temp',
@@ -807,6 +874,7 @@ export default class AdwaitaLockClockExtension extends Extension {
             x_align: Clutter.ActorAlign.END,
             y_align: Clutter.ActorAlign.CENTER,
         });
+        this._weatherEndStack = endStack;
         this._lblHiLo = new St.Label({
             text: '↑ --°   ↓ --°',
             style_class: 'adw-hilo-pill',
@@ -995,6 +1063,52 @@ export default class AdwaitaLockClockExtension extends Extension {
         this._dateSection.add_child(this._weekdayStrip);
         this._dateSection.add_child(this._calRow);
 
+        // Minimal single-line date view (date-style === 'minimal')
+        this._lblDateMinimal = new St.Label({
+            text: '--',
+            style_class: 'adw-date-gregorian',
+            x_align: Clutter.ActorAlign.CENTER,
+            visible: false,
+        });
+        this._dateSection.add_child(this._lblDateMinimal);
+
+        // Calendar badge date view (date-style === 'badge')
+        this._dateBadgeRow = new St.BoxLayout({
+            orientation: Clutter.Orientation.HORIZONTAL,
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+            style: 'spacing: 14px;',
+            visible: false,
+        });
+        this._dateBadgeBox = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL,
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._lblBadgeDay = new St.Label({
+            text: '--',
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._dateBadgeBox.add_child(this._lblBadgeDay);
+
+        const badgeMetaCol = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL,
+            x_align: Clutter.ActorAlign.START,
+            y_align: Clutter.ActorAlign.CENTER,
+            style: 'spacing: 2px;',
+        });
+        this._lblBadgeWeekday = new St.Label({ text: '--', x_align: Clutter.ActorAlign.START });
+        this._lblBadgeMonthYear = new St.Label({ text: '--', x_align: Clutter.ActorAlign.START });
+        this._lblBadgeSecondary = new St.Label({ text: '--', x_align: Clutter.ActorAlign.START });
+        badgeMetaCol.add_child(this._lblBadgeWeekday);
+        badgeMetaCol.add_child(this._lblBadgeMonthYear);
+        badgeMetaCol.add_child(this._lblBadgeSecondary);
+
+        this._dateBadgeRow.add_child(this._dateBadgeBox);
+        this._dateBadgeRow.add_child(badgeMetaCol);
+        this._dateSection.add_child(this._dateBadgeRow);
+
         const pressId = this._dateSection.connect('button-press-event', () => {
             this._startDateHold();
             return Clutter.EVENT_STOP;
@@ -1037,6 +1151,48 @@ export default class AdwaitaLockClockExtension extends Extension {
         }
     }
 
+    _getClockCanvasDimensions(clockStyle, scale) {
+        if (clockStyle === 'gnome')
+            return { w: Math.round(380 * scale), h: Math.round(124 * scale), circular: false };
+        if (clockStyle === 'digital-thin')
+            return { w: Math.round(360 * scale), h: Math.round(116 * scale), circular: false };
+        if (clockStyle === 'digital-pill')
+            return { w: Math.round(340 * scale), h: Math.round(112 * scale), circular: false };
+        if (clockStyle === 'digital-stacked')
+            return { w: Math.round(236 * scale), h: Math.round(216 * scale), circular: false };
+        return { w: Math.round(236 * scale), h: Math.round(236 * scale), circular: true };
+    }
+
+    _getClockStyle() {
+        return this._settings ? (this._settings.get_string('clock-style') || 'hybrid') : 'hybrid';
+    }
+
+    _getWeatherStyle() {
+        return this._settings ? (this._settings.get_string('weather-style') || 'detailed') : 'detailed';
+    }
+
+    _getDateStyle() {
+        return this._settings ? (this._settings.get_string('date-style') || 'classic') : 'classic';
+    }
+
+    _getHorizontalPosition() {
+        return this._settings ? (this._settings.get_string('horizontal-position') || 'center') : 'center';
+    }
+
+    _resolveInnerXAlign(hPos) {
+        if (hPos === 'center') return Clutter.ActorAlign.CENTER;
+        let isRtl = false;
+        try {
+            if (this._isWidgetAlive(this._customShell)) {
+                isRtl = this._customShell.get_text_direction() === Clutter.TextDirection.RTL;
+            } else {
+                isRtl = Clutter.get_default_text_direction() === Clutter.TextDirection.RTL;
+            }
+        } catch (_e) {}
+        if (hPos === 'left') return isRtl ? Clutter.ActorAlign.END : Clutter.ActorAlign.START;
+        return isRtl ? Clutter.ActorAlign.START : Clutter.ActorAlign.END;
+    }
+
     _applyCustomizations() {
         if (!this._enabled ||
             !this._settings ||
@@ -1054,13 +1210,22 @@ export default class AdwaitaLockClockExtension extends Extension {
         const opacityPct = this._settings.get_int('card-opacity') / 100.0;
         const isLight = this._isLightTheme();
         const accent = this._getActiveAccent();
+        const clockStyle = this._getClockStyle();
+        const weatherStyle = this._getWeatherStyle();
+        const dateStyle = this._getDateStyle();
+        const hPos = this._getHorizontalPosition();
+
+        const innerAlign = this._resolveInnerXAlign(hPos);
+        this._clockCanvas.x_align = innerAlign;
+        this._infoRect.x_align = innerAlign;
 
         const showClock = this._settings.get_boolean('show-clock');
         const showRect = this._settings.get_boolean('show-rectangle');
         this._clockCanvas.visible = showClock;
 
-        const clockSize = Math.round(236 * scale);
-        this._clockCanvas.set_size(clockSize, clockSize);
+        const dims = this._getClockCanvasDimensions(clockStyle, scale);
+        this._clockCanvas.set_size(dims.w, dims.h);
+        this._clockCanvas.style = dims.circular ? 'border-radius: 999px;' : 'border-radius: 0px;';
 
         const showWeather = this._settings.get_boolean('show-weather');
         const showDateSection = this._settings.get_boolean('show-date-section');
@@ -1069,6 +1234,10 @@ export default class AdwaitaLockClockExtension extends Extension {
         this._dateSection.visible = showDateSection;
         this._sectionDivider.visible = showWeather && showDateSection;
         this._infoRect.visible = showRect && (showWeather || showDateSection);
+
+        const isDetailedWeather = weatherStyle === 'detailed';
+        const isCompactWeather = weatherStyle === 'compact';
+        const isPillWeather = weatherStyle === 'pill';
 
         const showHum = this._settings.get_boolean('show-humidity');
         const showWind = this._settings.get_boolean('show-wind');
@@ -1080,10 +1249,32 @@ export default class AdwaitaLockClockExtension extends Extension {
         if (this._metricWidgets.feels) this._metricWidgets.feels.cluster.visible = showFeels;
         if (this._metricWidgets.uv) this._metricWidgets.uv.cluster.visible = showUv;
 
-        this._metricsBar.visible = showHum || showWind || showFeels || showUv;
-        this._forecastRow.visible = this._settings.get_boolean('show-forecast');
+        this._metricsBar.visible = isDetailedWeather && (showHum || showWind || showFeels || showUv);
+        this._forecastRow.visible = isDetailedWeather && this._settings.get_boolean('show-forecast');
+        if (this._isWidgetAlive(this._weatherEndStack))
+            this._weatherEndStack.visible = isDetailedWeather;
+        this._lblCityStatusSub.visible = !isPillWeather;
 
-        const rectWidth = Math.round(456 * scale);
+        const isClassicDateStrip = showDateSection && dateStyle === 'classic' &&
+            this._settings.get_boolean('show-weekday') &&
+            this._settings.get_string('weekday-style') === 'strip';
+
+        let rectWidth = Math.round(456 * scale);
+        let rectRadius = 26;
+        if (isPillWeather && !showDateSection) {
+            rectWidth = Math.round(168 * scale);
+            rectRadius = 999;
+        } else if (isCompactWeather && !isClassicDateStrip) {
+            rectWidth = Math.round(396 * scale);
+        } else if (isPillWeather && !isClassicDateStrip) {
+            rectWidth = Math.round(340 * scale);
+        } else if (!showWeather && dateStyle === 'minimal') {
+            rectWidth = Math.round(380 * scale);
+            rectRadius = 999;
+        } else if (!showWeather && dateStyle === 'badge') {
+            rectWidth = Math.round(340 * scale);
+        }
+
         const fgMain = isLight ? '#121826' : '#ffffff';
         const fgSub = isLight ? 'rgba(18, 24, 38, 0.82)' : 'rgba(255, 255, 255, 0.86)';
         const fgMuted = isLight ? 'rgba(18, 24, 38, 0.68)' : 'rgba(255, 255, 255, 0.74)';
@@ -1094,11 +1285,53 @@ export default class AdwaitaLockClockExtension extends Extension {
         const rectShadowAlpha = (isLight ? 0.15 : 0.22) * opacityPct;
         const rectRgb = isLight ? '248, 250, 252' : '255, 255, 255';
 
-        this._infoRect.style = `width: ${rectWidth}px; background-color: rgba(${rectRgb}, ${rectBgAlpha.toFixed(3)}); border: 1px solid rgba(255, 255, 255, ${rectBorderAlpha.toFixed(3)}); box-shadow: 0 14px 36px rgba(0, 0, 0, ${rectShadowAlpha.toFixed(3)});`;
+        this._infoRect.style = `width: ${rectWidth}px; border-radius: ${rectRadius}px; background-color: rgba(${rectRgb}, ${rectBgAlpha.toFixed(3)}); border: 1px solid rgba(255, 255, 255, ${rectBorderAlpha.toFixed(3)}); box-shadow: 0 14px 36px rgba(0, 0, 0, ${rectShadowAlpha.toFixed(3)});`;
 
-        this._lblCurrentTemp.style = `color: ${fgMain}; font-size: ${Math.round(28 * scale)}pt;`;
-        this._iconMainWeather.style = `color: ${fgMain}; icon-size: ${Math.round(32 * scale)}px;`;
-        this._lblCityStatusSub.style = `color: ${fgSub}; font-size: ${Math.round(9.5 * scale * 10) / 10}pt;`;
+        if (isPillWeather) {
+            this._weatherSection.style = `padding: ${Math.round(10 * scale)}px ${Math.round(18 * scale)}px; spacing: 0px;`;
+            if (this._isWidgetAlive(this._weatherStartStack)) {
+                this._weatherStartStack.orientation = Clutter.Orientation.VERTICAL;
+                this._weatherStartStack.style = 'spacing: 0px;';
+                this._weatherStartStack.x_expand = true;
+                this._weatherStartStack.x_align = Clutter.ActorAlign.CENTER;
+            }
+            if (this._isWidgetAlive(this._weatherTempIconRow)) {
+                this._weatherTempIconRow.x_align = Clutter.ActorAlign.CENTER;
+            }
+            this._lblCurrentTemp.style = `color: ${fgMain}; font-size: ${Math.round(20 * scale)}pt;`;
+            this._iconMainWeather.style = `color: ${fgMain}; icon-size: ${Math.round(24 * scale)}px;`;
+        } else if (isCompactWeather) {
+            this._weatherSection.style = `padding: ${Math.round(10 * scale)}px ${Math.round(18 * scale)}px; spacing: 0px;`;
+            if (this._isWidgetAlive(this._weatherStartStack)) {
+                this._weatherStartStack.orientation = Clutter.Orientation.HORIZONTAL;
+                this._weatherStartStack.style = `spacing: ${Math.round(12 * scale)}px;`;
+                this._weatherStartStack.x_expand = true;
+                this._weatherStartStack.x_align = Clutter.ActorAlign.CENTER;
+            }
+            if (this._isWidgetAlive(this._weatherTempIconRow)) {
+                this._weatherTempIconRow.x_align = Clutter.ActorAlign.CENTER;
+            }
+            this._lblCurrentTemp.style = `color: ${fgMain}; font-size: ${Math.round(18 * scale)}pt;`;
+            this._iconMainWeather.style = `color: ${fgMain}; icon-size: ${Math.round(22 * scale)}px;`;
+            this._lblCityStatusSub.x_align = Clutter.ActorAlign.CENTER;
+            this._lblCityStatusSub.y_align = Clutter.ActorAlign.CENTER;
+            this._lblCityStatusSub.style = `color: ${fgSub}; font-size: ${Math.round(9.4 * scale * 10) / 10}pt; margin-top: 0px;`;
+        } else {
+            this._weatherSection.style = `padding: ${Math.round(16 * scale)}px ${Math.round(22 * scale)}px ${Math.round(14 * scale)}px ${Math.round(22 * scale)}px; spacing: 12px;`;
+            if (this._isWidgetAlive(this._weatherStartStack)) {
+                this._weatherStartStack.orientation = Clutter.Orientation.VERTICAL;
+                this._weatherStartStack.style = 'spacing: 0px;';
+                this._weatherStartStack.x_expand = true;
+                this._weatherStartStack.x_align = Clutter.ActorAlign.START;
+            }
+            if (this._isWidgetAlive(this._weatherTempIconRow)) {
+                this._weatherTempIconRow.x_align = Clutter.ActorAlign.START;
+            }
+            this._lblCurrentTemp.style = `color: ${fgMain}; font-size: ${Math.round(28 * scale)}pt;`;
+            this._iconMainWeather.style = `color: ${fgMain}; icon-size: ${Math.round(32 * scale)}px;`;
+            this._lblCityStatusSub.x_align = Clutter.ActorAlign.START;
+            this._lblCityStatusSub.style = `color: ${fgSub}; font-size: ${Math.round(9.5 * scale * 10) / 10}pt; margin-top: 2px;`;
+        }
 
         const pillBg = isLight
             ? `rgba(18, 24, 38, ${(0.07 * opacityPct).toFixed(3)})`
@@ -1128,10 +1361,25 @@ export default class AdwaitaLockClockExtension extends Extension {
         }
 
         this._sectionDivider.style = `background-color: ${hairlineColor};`;
+        this._dateSection.style = dateStyle === 'minimal'
+            ? `padding: ${Math.round(10 * scale)}px ${Math.round(18 * scale)}px; spacing: 0px;`
+            : `padding: ${Math.round(13 * scale)}px ${Math.round(22 * scale)}px ${Math.round(16 * scale)}px ${Math.round(22 * scale)}px; spacing: 6px;`;
         this._lblWeekday.style = `color: ${fgMain}; font-size: ${Math.round(12.5 * scale * 10) / 10}pt;`;
         this._lblGregorian.style = `color: ${fgMain}; font-size: ${Math.round(9.5 * scale * 10) / 10}pt;`;
         this._lblDateSep.style = `color: ${fgMuted}; font-size: ${Math.round(9.5 * scale * 10) / 10}pt;`;
         this._lblSecondaryDate.style = `color: ${accent.hex}; font-size: ${Math.round(9.5 * scale * 10) / 10}pt;`;
+        if (this._isWidgetAlive(this._lblDateMinimal)) {
+            this._lblDateMinimal.style = `color: ${fgMain}; font-size: ${Math.round(10.0 * scale * 10) / 10}pt; font-weight: 600;`;
+        }
+        if (this._isWidgetAlive(this._dateBadgeBox)) {
+            const badgeBg = `rgba(${Math.round(accent.rgb[0] * 255)}, ${Math.round(accent.rgb[1] * 255)}, ${Math.round(accent.rgb[2] * 255)}, ${((isLight ? 0.16 : 0.22) * Math.max(opacityPct, 0.35)).toFixed(3)})`;
+            const badgeBorder = `rgba(${Math.round(accent.rgb[0] * 255)}, ${Math.round(accent.rgb[1] * 255)}, ${Math.round(accent.rgb[2] * 255)}, 0.55)`;
+            this._dateBadgeBox.style = `min-width: ${Math.round(52 * scale)}px; min-height: ${Math.round(52 * scale)}px; padding: ${Math.round(6 * scale)}px ${Math.round(12 * scale)}px; border-radius: ${Math.round(14 * scale)}px; background-color: ${badgeBg}; border: 1.5px solid ${badgeBorder};`;
+            this._lblBadgeDay.style = `color: ${accent.hex}; font-size: ${Math.round(20 * scale)}pt; font-weight: 800;`;
+            this._lblBadgeWeekday.style = `color: ${fgMain}; font-size: ${Math.round(10.5 * scale * 10) / 10}pt; font-weight: 800;`;
+            this._lblBadgeMonthYear.style = `color: ${fgSub}; font-size: ${Math.round(9.0 * scale * 10) / 10}pt; font-weight: 600;`;
+            this._lblBadgeSecondary.style = `color: ${accent.hex}; font-size: ${Math.round(8.6 * scale * 10) / 10}pt; font-weight: 700;`;
+        }
 
         this._updateDateUI();
         this._updateWeatherUI();
@@ -1197,6 +1445,331 @@ export default class AdwaitaLockClockExtension extends Extension {
         cr.clip();
     }
 
+    _traceRoundedRect(cr, x, y, w, h, r) {
+        const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+        cr.newPath();
+        cr.arc(x + w - rad, y + rad, rad, -Math.PI / 2, 0);
+        cr.arc(x + w - rad, y + h - rad, rad, 0, Math.PI / 2);
+        cr.arc(x + rad, y + h - rad, rad, Math.PI / 2, Math.PI);
+        cr.arc(x + rad, y + rad, rad, Math.PI, 3 * Math.PI / 2);
+        cr.closePath();
+    }
+
+    _drawCenteredText(cr, cx, cy, textStr, fontSpec, rgba, isLight, withShadow = true) {
+        const layout = PangoCairo.create_layout(cr);
+        layout.set_text(String(textStr), -1);
+        layout.set_font_description(Pango.FontDescription.from_string(fontSpec));
+        const [tw, th] = layout.get_pixel_size();
+        const tx = cx - tw / 2;
+        const ty = cy - th / 2;
+        cr.save();
+        if (withShadow) {
+            cr.moveTo(tx, ty + 1.5);
+            if (isLight) cr.setSourceRGBA(1.0, 1.0, 1.0, 0.50);
+            else cr.setSourceRGBA(0.0, 0.0, 0.0, 0.36);
+            PangoCairo.show_layout(cr, layout);
+        }
+        cr.moveTo(tx, ty);
+        cr.setSourceRGBA(rgba[0], rgba[1], rgba[2], rgba[3]);
+        PangoCairo.show_layout(cr, layout);
+        cr.restore();
+        return { tw, th };
+    }
+
+    _drawTrackedText(cr, cx, cy, textStr, fontSpec, trackingPx, rgba, isLight) {
+        const chars = Array.from(String(textStr));
+        const desc = Pango.FontDescription.from_string(fontSpec);
+        const items = chars.map(ch => {
+            const l = PangoCairo.create_layout(cr);
+            l.set_text(ch, -1);
+            l.set_font_description(desc);
+            const [w, h] = l.get_pixel_size();
+            return { layout: l, w, h };
+        });
+        const totalW = items.reduce((acc, it) => acc + it.w, 0) + Math.max(0, items.length - 1) * trackingPx;
+        const maxH = items.reduce((acc, it) => Math.max(acc, it.h), 0);
+        let curX = cx - totalW / 2;
+        const baseY = cy - maxH / 2;
+        cr.save();
+        for (const it of items) {
+            const yPos = baseY + (maxH - it.h) / 2;
+            cr.moveTo(curX, yPos + 1.2);
+            cr.setSourceRGBA(isLight ? 1.0 : 0.0, isLight ? 1.0 : 0.0, isLight ? 1.0 : 0.0, isLight ? 0.50 : 0.32);
+            PangoCairo.show_layout(cr, it.layout);
+            cr.moveTo(curX, yPos);
+            cr.setSourceRGBA(rgba[0], rgba[1], rgba[2], rgba[3]);
+            PangoCairo.show_layout(cr, it.layout);
+            curX += it.w + trackingPx;
+        }
+        cr.restore();
+        return { totalW, maxH };
+    }
+
+    _drawAnalogDialBase(cr, cx, cy, radius, opacityPct, isLight) {
+        const dialGrad = new Cairo.RadialGradient(cx - radius * 0.3, cy - radius * 0.3, radius * 0.1, cx, cy, radius);
+        if (isLight) {
+            dialGrad.addColorStopRGBA(0.0, 1.0, 1.0, 1.0, 0.84 * opacityPct);
+            dialGrad.addColorStopRGBA(1.0, 0.94, 0.96, 0.98, 0.72 * opacityPct);
+        } else {
+            dialGrad.addColorStopRGBA(0.0, 1.0, 1.0, 1.0, 0.16 * opacityPct);
+            dialGrad.addColorStopRGBA(1.0, 1.0, 1.0, 1.0, 0.10 * opacityPct);
+        }
+        cr.arc(cx, cy, radius, 0, 2 * Math.PI);
+        cr.setSource(dialGrad);
+        cr.fillPreserve();
+        cr.setLineWidth(1.2);
+        if (isLight) {
+            cr.setSourceRGBA(1.0, 1.0, 1.0, 0.70 * opacityPct);
+        } else {
+            cr.setSourceRGBA(1.0, 1.0, 1.0, 0.22 * opacityPct);
+        }
+        cr.stroke();
+    }
+
+    _drawStyledAnalogClock(cr, cx, cy, radius, style, h, m, s, is24h, showSeconds, scale, opacityPct, isLight, fgRgb, secRgb) {
+        this._drawAnalogDialBase(cr, cx, cy, radius, opacityPct, isLight);
+        const majorCount = is24h ? 24 : 12;
+        const stepDeg = 360 / majorCount;
+        const cardinalSet = is24h ? new Set([0, 6, 12, 18]) : new Set([0, 3, 6, 9]);
+
+        // Minute ticks (60)
+        cr.setLineCap(Cairo.LineCap.ROUND);
+        for (let i = 0; i < 60; i++) {
+            const tickDeg = i * 6;
+            const rad = (tickDeg - 90) * (Math.PI / 180);
+            const isMajor = i % 5 === 0;
+            const onHourTick = Math.abs((tickDeg % stepDeg)) < 0.01 || Math.abs(stepDeg - (tickDeg % stepDeg)) < 0.01;
+            if (style === 'analog-minimal' && onHourTick) continue;
+            const inner = radius * (isMajor ? 0.87 : 0.91);
+            const outer = radius * 0.95;
+            cr.moveTo(cx + inner * Math.cos(rad), cy + inner * Math.sin(rad));
+            cr.lineTo(cx + outer * Math.cos(rad), cy + outer * Math.sin(rad));
+            cr.setLineWidth((isMajor ? 1.5 : 1.0) * scale);
+            cr.setSourceRGBA(fgRgb[0], fgRgb[1], fgRgb[2], isMajor ? 0.30 : 0.16);
+            cr.stroke();
+        }
+
+        // Hour ticks & optional numerals
+        for (let i = 0; i < majorCount; i++) {
+            const deg = i * stepDeg;
+            const rad = (deg - 90) * (Math.PI / 180);
+            const isCard = cardinalSet.has(i);
+            if (style === 'analog-minimal') {
+                const inner = radius * (isCard ? 0.78 : 0.84);
+                const outer = radius * 0.94;
+                cr.moveTo(cx + inner * Math.cos(rad), cy + inner * Math.sin(rad));
+                cr.lineTo(cx + outer * Math.cos(rad), cy + outer * Math.sin(rad));
+                cr.setLineWidth((isCard ? 2.8 : 1.8) * scale);
+                cr.setSourceRGBA(isCard ? secRgb[0] : fgRgb[0], isCard ? secRgb[1] : fgRgb[1], isCard ? secRgb[2] : fgRgb[2], isCard ? 0.92 : 0.62);
+                cr.stroke();
+            } else if (style === 'analog-cardinal') {
+                if (isCard) {
+                    const labelVal = is24h ? (i === 0 ? 24 : i) : (i === 0 ? 12 : i);
+                    const nr = radius * 0.76;
+                    this._drawCenteredText(
+                        cr,
+                        cx + nr * Math.cos(rad),
+                        cy + nr * Math.sin(rad),
+                        this._num(labelVal),
+                        `Cantarell Bold ${Math.round(14.5 * scale * 10) / 10}`,
+                        [...fgRgb, 0.96],
+                        isLight
+                    );
+                } else {
+                    const inner = radius * 0.83;
+                    const outer = radius * 0.93;
+                    cr.moveTo(cx + inner * Math.cos(rad), cy + inner * Math.sin(rad));
+                    cr.lineTo(cx + outer * Math.cos(rad), cy + outer * Math.sin(rad));
+                    cr.setLineWidth((is24h ? 1.3 : 1.9) * scale);
+                    cr.setSourceRGBA(fgRgb[0], fgRgb[1], fgRgb[2], 0.52);
+                    cr.stroke();
+                }
+            } else if (style === 'analog-full') {
+                const labelVal = is24h ? (i === 0 ? 24 : i) : (i === 0 ? 12 : i);
+                const nr = radius * (is24h ? 0.78 : 0.76);
+                const fontPt = is24h ? (isCard ? 9.5 : 8.2) : (isCard ? 13.0 : 11.2);
+                this._drawCenteredText(
+                    cr,
+                    cx + nr * Math.cos(rad),
+                    cy + nr * Math.sin(rad),
+                    this._num(labelVal),
+                    `Cantarell ${isCard ? 'ExtraBold' : 'Bold'} ${Math.round(fontPt * scale * 10) / 10}`,
+                    isCard ? [...secRgb, 0.98] : [...fgRgb, 0.90],
+                    isLight
+                );
+            }
+        }
+
+        const degHour = is24h
+            ? (((h % 24) + m / 60.0) * 15)
+            : (((h % 12) + m / 60.0) * 30);
+        const degMin = (m + (showSeconds ? s / 60.0 : 0)) * 6;
+        const degSec = s * 6;
+
+        this._drawTaperedHand(cr, cx, cy, degHour, radius * 0.48, 6.2 * scale, 2.2 * scale, [...fgRgb, 0.98]);
+        this._drawTaperedHand(cr, cx, cy, degMin, radius * 0.70, 4.4 * scale, 1.6 * scale, [...fgRgb, 0.92]);
+        if (showSeconds) {
+            this._drawTaperedHand(cr, cx, cy, degSec, radius * 0.80, 2.2 * scale, 1.0 * scale, [...secRgb, 0.98]);
+            this._drawTaperedHand(cr, cx, cy, degSec + 180, radius * 0.16, 2.2 * scale, 1.4 * scale, [...secRgb, 0.92]);
+        }
+
+        cr.arc(cx, cy, 5.2 * scale, 0, 2 * Math.PI);
+        cr.setSourceRGBA(fgRgb[0], fgRgb[1], fgRgb[2], 0.98);
+        cr.fill();
+        cr.arc(cx, cy, 2.4 * scale, 0, 2 * Math.PI);
+        cr.setSourceRGBA(secRgb[0], secRgb[1], secRgb[2], 1.0);
+        cr.fill();
+    }
+
+    _drawDigitalClock(cr, width, height, style, h, m, s, is24h, showSeconds, scale, opacityPct, isLight, fgRgb, secRgb) {
+        const cx = width / 2;
+        const cy = height / 2;
+        const displayH = is24h ? h : (h % 12 || 12);
+        const hh = this._num(String(displayH).padStart(2, '0'));
+        const mm = this._num(String(m).padStart(2, '0'));
+        const ss = this._num(String(s).padStart(2, '0'));
+        const period = h >= 12 ? (this._langCode === 'ar' ? 'م' : 'PM') : (this._langCode === 'ar' ? 'ص' : 'AM');
+
+        if (style === 'gnome') {
+            const mainStr = `${hh}:${mm}`;
+            const mainFont = `Cantarell ExtraBold ${Math.round(58 * scale * 10) / 10}`;
+            const layoutMain = PangoCairo.create_layout(cr);
+            layoutMain.set_text(mainStr, -1);
+            layoutMain.set_font_description(Pango.FontDescription.from_string(mainFont));
+            const [mw, mh] = layoutMain.get_pixel_size();
+            const showExtra = showSeconds || !is24h;
+            const extraStr = showSeconds ? `:${ss}` : '';
+            const extraFont = `Cantarell Bold ${Math.round(24 * scale * 10) / 10}`;
+            const periodFont = `Cantarell Bold ${Math.round(12.5 * scale * 10) / 10}`;
+            let ew = 0;
+            if (showSeconds) {
+                const l = PangoCairo.create_layout(cr);
+                l.set_text(extraStr, -1);
+                l.set_font_description(Pango.FontDescription.from_string(extraFont));
+                [ew] = l.get_pixel_size();
+            } else if (!is24h) {
+                const l = PangoCairo.create_layout(cr);
+                l.set_text(period, -1);
+                l.set_font_description(Pango.FontDescription.from_string(periodFont));
+                [ew] = l.get_pixel_size();
+            }
+            const gap = showExtra ? 8 * scale : 0;
+            const startX = cx - (mw + gap + ew) / 2;
+            const mainY = cy - mh / 2;
+            cr.save();
+            cr.moveTo(startX, mainY + 2);
+            cr.setSourceRGBA(isLight ? 1.0 : 0.0, isLight ? 1.0 : 0.0, isLight ? 1.0 : 0.0, isLight ? 0.5 : 0.38);
+            PangoCairo.show_layout(cr, layoutMain);
+            cr.moveTo(startX, mainY);
+            cr.setSourceRGBA(fgRgb[0], fgRgb[1], fgRgb[2], 0.98);
+            PangoCairo.show_layout(cr, layoutMain);
+            cr.restore();
+            if (showSeconds) {
+                this._drawCenteredText(cr, startX + mw + gap + ew / 2, cy + mh * 0.14, extraStr, extraFont, [...secRgb, 0.98], isLight);
+                if (!is24h) {
+                    this._drawCenteredText(cr, startX + mw + gap + ew / 2, cy - mh * 0.18, period, periodFont, [...fgRgb, 0.72], isLight);
+                }
+            } else if (!is24h) {
+                this._drawCenteredText(cr, startX + mw + gap + ew / 2, cy + mh * 0.12, period, periodFont, [...secRgb, 0.92], isLight);
+            }
+            return;
+        }
+
+        if (style === 'digital-stacked') {
+            const pad = 6 * scale;
+            const r = 34 * scale;
+            if (opacityPct > 0.01) {
+                this._traceRoundedRect(cr, pad, pad, width - pad * 2, height - pad * 2, r);
+                const bgA = (isLight ? 0.68 : 0.11) * opacityPct;
+                cr.setSourceRGBA(isLight ? 0.97 : 1.0, isLight ? 0.98 : 1.0, isLight ? 0.99 : 1.0, bgA);
+                cr.fillPreserve();
+                cr.setLineWidth(1.2);
+                cr.setSourceRGBA(1.0, 1.0, 1.0, (isLight ? 0.62 : 0.18) * opacityPct);
+                cr.stroke();
+            }
+            const hFont = `Cantarell ExtraBold ${Math.round(58 * scale * 10) / 10}`;
+            const mFont = `Cantarell ExtraBold ${Math.round(58 * scale * 10) / 10}`;
+            const yShift = showSeconds ? -10 * scale : 0;
+            this._drawCenteredText(cr, cx, cy - 35 * scale + yShift, hh, hFont, [...fgRgb, 0.98], isLight);
+            this._drawCenteredText(cr, cx, cy + 32 * scale + yShift, mm, mFont, [...secRgb, 0.98], isLight);
+            if (showSeconds || !is24h) {
+                const subText = showSeconds && !is24h ? `${ss} · ${period}` : (showSeconds ? ss : period);
+                const subFont = `Cantarell Bold ${Math.round(13.0 * scale * 10) / 10}`;
+                this._drawCenteredText(cr, cx, height - 24 * scale, subText, subFont, [...fgRgb, 0.78], isLight);
+            }
+            return;
+        }
+
+        if (style === 'digital-thin') {
+            const timeStr = showSeconds ? `${hh}:${mm}:${ss}` : `${hh}:${mm}`;
+            const fontSpec = `Cantarell Light ${Math.round(44 * scale * 10) / 10}`;
+            const tracking = 8 * scale;
+            const res = this._drawTrackedText(cr, cx, cy - (is24h ? 4 : 8) * scale, timeStr, fontSpec, tracking, [...fgRgb, 0.94], isLight);
+            if (!is24h) {
+                this._drawCenteredText(cr, cx, cy + res.maxH * 0.56, period, `Cantarell Bold ${Math.round(10.5 * scale * 10) / 10}`, [...secRgb, 0.92], isLight);
+            }
+            const lineW = Math.min(width * 0.42, res.totalW * 0.55);
+            cr.setLineWidth(1.6 * scale);
+            cr.setLineCap(Cairo.LineCap.ROUND);
+            cr.setSourceRGBA(secRgb[0], secRgb[1], secRgb[2], 0.55 * Math.max(0.35, opacityPct));
+            cr.moveTo(cx - lineW / 2, height - 10 * scale);
+            cr.lineTo(cx + lineW / 2, height - 10 * scale);
+            cr.stroke();
+            return;
+        }
+
+        // 'digital-pill'
+        const pad = 4 * scale;
+        const pillH = height - pad * 2;
+        this._traceRoundedRect(cr, pad, pad, width - pad * 2, pillH, pillH / 2);
+        if (isLight) {
+            cr.setSourceRGBA(0.97, 0.98, 0.99, 0.78 * opacityPct);
+        } else {
+            cr.setSourceRGBA(1.0, 1.0, 1.0, 0.12 * opacityPct);
+        }
+        cr.fillPreserve();
+        cr.setLineWidth(1.2);
+        cr.setSourceRGBA(1.0, 1.0, 1.0, (isLight ? 0.65 : 0.22) * opacityPct);
+        cr.stroke();
+
+        const mainStr = `${hh}:${mm}`;
+        const mainFont = `Cantarell ExtraBold ${Math.round(42 * scale * 10) / 10}`;
+        const layoutMain = PangoCairo.create_layout(cr);
+        layoutMain.set_text(mainStr, -1);
+        layoutMain.set_font_description(Pango.FontDescription.from_string(mainFont));
+        const [mw, mh] = layoutMain.get_pixel_size();
+        const badgeText = showSeconds ? ss : (!is24h ? period : '');
+        const badgeFont = `Cantarell Bold ${Math.round(14 * scale * 10) / 10}`;
+        let bw = 0;
+        let bh = 0;
+        if (badgeText) {
+            const bl = PangoCairo.create_layout(cr);
+            bl.set_text(badgeText, -1);
+            bl.set_font_description(Pango.FontDescription.from_string(badgeFont));
+            const [btw, bth] = bl.get_pixel_size();
+            bw = btw + 18 * scale;
+            bh = bth + 10 * scale;
+        }
+        const gap = badgeText ? 12 * scale : 0;
+        const startX = cx - (mw + gap + bw) / 2;
+        cr.save();
+        cr.moveTo(startX, cy - mh / 2);
+        cr.setSourceRGBA(fgRgb[0], fgRgb[1], fgRgb[2], 0.98);
+        PangoCairo.show_layout(cr, layoutMain);
+        cr.restore();
+        if (badgeText) {
+            const bx = startX + mw + gap;
+            const by = cy - bh / 2;
+            this._traceRoundedRect(cr, bx, by, bw, bh, bh / 2);
+            cr.setSourceRGBA(secRgb[0], secRgb[1], secRgb[2], isLight ? 0.18 : 0.24);
+            cr.fillPreserve();
+            cr.setLineWidth(1.2);
+            cr.setSourceRGBA(secRgb[0], secRgb[1], secRgb[2], 0.65);
+            cr.stroke();
+            this._drawCenteredText(cr, bx + bw / 2, by + bh / 2, badgeText, badgeFont, [...secRgb, 1.0], isLight, false);
+        }
+    }
+
     _drawAnalogClock(area) {
         if (!this._enabled || !this._isWidgetAlive(area)) return;
         const cr = area.get_context();
@@ -1209,30 +1782,26 @@ export default class AdwaitaLockClockExtension extends Extension {
         const opacityPct = (this._settings ? this._settings.get_int('card-opacity') : 100) / 100.0;
         const is24h = this._settings ? this._settings.get_boolean('clock-format-24h') : true;
         const showSeconds = this._settings ? this._settings.get_boolean('show-seconds') : true;
+        const clockStyle = this._getClockStyle();
         const isLight = this._isLightTheme();
         const accent = this._getActiveAccent();
-
-        const dialGrad = new Cairo.RadialGradient(cx - radius * 0.3, cy - radius * 0.3, radius * 0.1, cx, cy, radius);
-        if (isLight) {
-            dialGrad.addColorStopRGBA(0.0, 1.0, 1.0, 1.0, 0.84 * opacityPct);
-            dialGrad.addColorStopRGBA(1.0, 0.94, 0.96, 0.98, 0.72 * opacityPct);
-        } else {
-            dialGrad.addColorStopRGBA(0.0, 1.0, 1.0, 1.0, 0.16 * opacityPct);
-            dialGrad.addColorStopRGBA(1.0, 1.0, 1.0, 1.0, 0.10 * opacityPct);
-        }
-
-        cr.arc(cx, cy, radius, 0, 2 * Math.PI);
-        cr.setSource(dialGrad);
-        cr.fillPreserve();
-        cr.setLineWidth(1.2);
-        if (isLight) {
-            cr.setSourceRGBA(1.0, 1.0, 1.0, 0.70 * opacityPct);
-        } else {
-            cr.setSourceRGBA(1.0, 1.0, 1.0, 0.22 * opacityPct);
-        }
-        cr.stroke();
-
+        const fgRgb = isLight ? [0.07, 0.09, 0.15] : [1.0, 1.0, 1.0];
+        const secRgb = [accent.rgb[0], accent.rgb[1], accent.rgb[2]];
         const { h, m, s } = this._getNowInZone();
+
+        if (clockStyle === 'analog-minimal' || clockStyle === 'analog-cardinal' || clockStyle === 'analog-full') {
+            this._drawStyledAnalogClock(cr, cx, cy, radius, clockStyle, h, m, s, is24h, showSeconds, scale, opacityPct, isLight, fgRgb, secRgb);
+            cr.$dispose();
+            return;
+        }
+        if (clockStyle === 'gnome' || clockStyle === 'digital-stacked' || clockStyle === 'digital-thin' || clockStyle === 'digital-pill') {
+            this._drawDigitalClock(cr, width, height, clockStyle, h, m, s, is24h, showSeconds, scale, opacityPct, isLight, fgRgb, secRgb);
+            cr.$dispose();
+            return;
+        }
+
+        // Default 'hybrid' clock — preserved verbatim
+        this._drawAnalogDialBase(cr, cx, cy, radius, opacityPct, isLight);
 
         const degHour = is24h ? ((h % 24) * 15) : ((h % 12) * 30);
         const degMin = m * 6;
@@ -1242,9 +1811,6 @@ export default class AdwaitaLockClockExtension extends Extension {
         const hourLabel = this._num(String(hourNum).padStart(2, '0'));
         const minLabel = this._num(String(m).padStart(2, '0'));
         const secLabel = this._num(String(s).padStart(2, '0'));
-
-        const fgRgb = isLight ? [0.07, 0.09, 0.15] : [1.0, 1.0, 1.0];
-        const secRgb = [accent.rgb[0], accent.rgb[1], accent.rgb[2]];
 
         const orbitH = showSeconds ? 0.48 : 0.50;
         const orbitM = showSeconds ? 0.67 : 0.76;
@@ -1654,11 +2220,65 @@ export default class AdwaitaLockClockExtension extends Extension {
 
         const showGreg = this._settings ? this._settings.get_boolean('show-gregorian') : true;
         const showSec = this._settings ? this._settings.get_boolean('show-secondary-date') : true;
+        const dateStyle = this._getDateStyle();
+        const weekdayText = this._num(this._formatWeekday(now, 'long'));
 
-        this._lblGregorian.visible = showGreg;
-        this._lblSecondaryDate.visible = showSec;
-        this._lblDateSep.visible = showGreg && showSec;
-        this._calRow.visible = showGreg || showSec;
+        if (dateStyle === 'minimal') {
+            this._lblWeekday.hide();
+            this._weekdayStrip.hide();
+            this._calRow.hide();
+            if (this._isWidgetAlive(this._dateBadgeRow)) this._dateBadgeRow.hide();
+            if (this._isWidgetAlive(this._lblDateMinimal)) {
+                const parts = [];
+                if (showWeekday) parts.push(weekdayText);
+                if (showGreg) parts.push(gregText);
+                if (showSec && secText) parts.push(secText);
+                this._lblDateMinimal.text = parts.join('  ·  ');
+                this._lblDateMinimal.visible = parts.length > 0;
+            }
+        } else if (dateStyle === 'badge') {
+            this._lblWeekday.hide();
+            this._weekdayStrip.hide();
+            this._calRow.hide();
+            if (this._isWidgetAlive(this._lblDateMinimal)) this._lblDateMinimal.hide();
+            if (this._isWidgetAlive(this._dateBadgeRow)) {
+                const dayNum = this._num(now.getDate());
+                let monthYearText = '';
+                if (this._langCode === 'ar') {
+                    let monthList = MONTHS_STANDARD;
+                    if (['SY', 'LB', 'JO', 'PS', 'IQ'].includes(cc)) monthList = MONTHS_LEVANT;
+                    else if (['TN', 'DZ'].includes(cc)) monthList = MONTHS_MAGHREB;
+                    monthYearText = `${monthList[now.getMonth()]} ${this._num(now.getFullYear())}`;
+                } else {
+                    try {
+                        monthYearText = this._num(new Intl.DateTimeFormat(this._rawLocale, {
+                            timeZone: loc.timeZone || 'Africa/Cairo',
+                            month: 'long',
+                            year: 'numeric',
+                            numberingSystem: 'latn'
+                        }).format(now));
+                    } catch (_e) {
+                        monthYearText = this._num(`${now.getFullYear()}`);
+                    }
+                }
+                this._lblBadgeDay.text = dayNum;
+                this._lblBadgeWeekday.text = weekdayText;
+                this._lblBadgeWeekday.visible = showWeekday;
+                this._lblBadgeMonthYear.text = monthYearText;
+                this._lblBadgeMonthYear.visible = showGreg;
+                this._lblBadgeSecondary.text = secText;
+                this._lblBadgeSecondary.visible = showSec && Boolean(secText);
+                this._dateBadgeBox.visible = showGreg;
+                this._dateBadgeRow.visible = showWeekday || showGreg || showSec;
+            }
+        } else {
+            if (this._isWidgetAlive(this._lblDateMinimal)) this._lblDateMinimal.hide();
+            if (this._isWidgetAlive(this._dateBadgeRow)) this._dateBadgeRow.hide();
+            this._lblGregorian.visible = showGreg;
+            this._lblSecondaryDate.visible = showSec;
+            this._lblDateSep.visible = showGreg && showSec;
+            this._calRow.visible = showGreg || showSec;
+        }
     }
 
     _httpGetJson(url) {

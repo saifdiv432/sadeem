@@ -2,6 +2,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const CaptureHelperIface = `
 <node>
@@ -120,20 +121,27 @@ export class CaptureHelperService {
         return 'pong';
     }
 
+    _isSessionLocked() {
+        return Boolean(Main.sessionMode?.isLocked);
+    }
+
     OpenUI(mode) {
         try {
             if (this._captureUI) {
+                const locked = this._isSessionLocked();
                 let initialMode = 'selection';
                 let initialMedia = 'photo';
 
-                if (mode === 'video' || mode === '--video') {
+                if (mode === 'video' || mode === '--video' || mode === 'screencast') {
+                    if (locked)
+                        return false;
                     initialMode = 'selection';
                     initialMedia = 'video';
                 } else if (mode === 'screen' || mode === '--screen') {
                     initialMode = 'screen';
                     initialMedia = 'photo';
                 } else if (mode === 'window' || mode === '--window') {
-                    initialMode = 'window';
+                    initialMode = locked ? 'selection' : 'window';
                     initialMedia = 'photo';
                 } else if (mode === 'area' || mode === '--area' || mode === 'selection' || mode === '--selection') {
                     initialMode = 'selection';
@@ -167,6 +175,8 @@ export class CaptureHelperService {
     }
 
     CaptureWindowNow(windowId) {
+        if (this._isSessionLocked())
+            return false;
         if (this._captureUI && typeof this._captureUI.captureWindowNow === 'function') {
             return this._captureUI.captureWindowNow(windowId);
         }
@@ -226,6 +236,10 @@ export class CaptureHelperService {
     }
 
     CaptureWindowAsync([windowId, includeFrame, includeCursor, filePath], invocation) {
+        if (this._isSessionLocked()) {
+            invocation.return_value(new GLib.Variant('(b)', [false]));
+            return;
+        }
         try {
             let targetWin = null;
             if (typeof global !== 'undefined' && global.get_window_actors) {
@@ -297,6 +311,8 @@ export class CaptureHelperService {
     }
 
     ListWindows() {
+        if (this._isSessionLocked())
+            return '[]';
         try {
             const list = [];
             if (typeof global !== 'undefined' && global.get_window_actors) {
@@ -351,6 +367,8 @@ export class CaptureHelperService {
     }
 
     SetRecordingState(active) {
+        if (this._isSessionLocked() && active)
+            return false;
         if (this._recordingIndicator) {
             this._recordingIndicator.setRecordingActive(active);
             return true;

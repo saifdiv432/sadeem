@@ -74,7 +74,7 @@
       <summary>Follow System Accent Color</summary>
     </key>
     <key name="custom-accent" type="s">
-      <default>'blue'</default>
+      <default>'burgundy'</default>
       <summary>Custom Accent Color Name</summary>
     </key>
     <key name="numeral-system" type="s">
@@ -135,6 +135,47 @@
     <key name="secondary-calendar-type" type="s">
       <default>'auto'</default>
       <summary>Secondary calendar type: auto, islamic-umalqura, persian, chinese, japanese, buddhist, indian, ethiopic, or isoweek</summary>
+    </key>
+    <key name="clock-style" type="s">
+      <choices>
+        <choice value="hybrid"/>
+        <choice value="analog-minimal"/>
+        <choice value="analog-cardinal"/>
+        <choice value="analog-full"/>
+        <choice value="gnome"/>
+        <choice value="digital-stacked"/>
+        <choice value="digital-thin"/>
+        <choice value="digital-pill"/>
+      </choices>
+      <default>'hybrid'</default>
+      <summary>Clock visual style</summary>
+    </key>
+    <key name="weather-style" type="s">
+      <choices>
+        <choice value="detailed"/>
+        <choice value="compact"/>
+        <choice value="pill"/>
+      </choices>
+      <default>'detailed'</default>
+      <summary>Weather section visual style</summary>
+    </key>
+    <key name="date-style" type="s">
+      <choices>
+        <choice value="classic"/>
+        <choice value="minimal"/>
+        <choice value="badge"/>
+      </choices>
+      <default>'classic'</default>
+      <summary>Date section visual style</summary>
+    </key>
+    <key name="horizontal-position" type="s">
+      <choices>
+        <choice value="center"/>
+        <choice value="left"/>
+        <choice value="right"/>
+      </choices>
+      <default>'center'</default>
+      <summary>Horizontal screen alignment: center, left, or right</summary>
     </key>
   </schema>
 </schemalist>

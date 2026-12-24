@@ -371,6 +371,120 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
         self.assertIn("json.load", yml_text)
         self.assertIn("GSK_RENDERER=cairo", yml_text)
 
+    def test_adwaita_lock_clock_styles_schema_and_prefs_i18n(self):
+        import json
+        import tempfile
+        import xml.etree.ElementTree as ET
+
+        ext_dir = self._repo_path("files/system/usr/share/gnome-shell/extensions/adwaita-lock-clock@saifeldin.osama")
+        ext_schema = ext_dir / "schemas" / "org.gnome.shell.extensions.adwaita-lock-clock.gschema.xml"
+        sys_schema = self._repo_path("files/system/usr/share/glib-2.0/schemas/org.gnome.shell.extensions.adwaita-lock-clock.gschema.xml")
+
+        ext_xml = ext_schema.read_text(encoding="utf-8")
+        sys_xml = sys_schema.read_text(encoding="utf-8")
+        self.assertEqual(ext_xml, sys_xml, "Extension and system copies of adwaita-lock-clock schema must match")
+
+        res = subprocess.run(
+            ["glib-compile-schemas", "--strict", "--dry-run", str(ext_schema.parent)],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(res.returncode, 0, res.stderr)
+
+        root = ET.fromstring(ext_xml)
+        schema_el = root.find("./schema[@id='org.gnome.shell.extensions.adwaita-lock-clock']")
+        self.assertIsNotNone(schema_el)
+
+        expected_keys = {
+            "clock-style": (
+                "hybrid",
+                ["hybrid", "analog-minimal", "analog-cardinal", "analog-full", "gnome", "digital-stacked", "digital-thin", "digital-pill"],
+            ),
+            "weather-style": ("detailed", ["detailed", "compact", "pill"]),
+            "date-style": ("classic", ["classic", "minimal", "badge"]),
+            "horizontal-position": ("center", ["center", "left", "right"]),
+        }
+        for key_name, (default_val, choices) in expected_keys.items():
+            key_el = schema_el.find(f"./key[@name='{key_name}']")
+            self.assertIsNotNone(key_el, f"Missing schema key: {key_name}")
+            self.assertEqual(key_el.attrib.get("type"), "s")
+            self.assertEqual(key_el.findtext("default").strip().strip("'"), default_val)
+            actual_choices = [c.attrib["value"] for c in key_el.findall("./choices/choice")]
+            self.assertEqual(actual_choices, choices, f"Choices mismatch for {key_name}")
+
+        # Verify prefs.js STYLE_CHOICES_I18N parity across supported locales and Adw.ComboRow usage
+        prefs_src = (ext_dir / "prefs.js").read_text(encoding="utf-8")
+        self.assertIn("Adw.ComboRow", prefs_src)
+        for key_name in expected_keys:
+            self.assertIn(f"'{key_name}'", prefs_src)
+
+        start = prefs_src.index("const STYLE_CHOICES_I18N = ")
+        end = prefs_src.index("\n};\n", start) + 4
+        snippet = prefs_src[start:end] + "\nprint(JSON.stringify(STYLE_CHOICES_I18N));\n"
+        with tempfile.NamedTemporaryFile("w", suffix=".mjs", encoding="utf-8") as tmp:
+            tmp.write(snippet)
+            tmp.flush()
+            gjs_res = subprocess.run(["gjs", "-m", tmp.name], capture_output=True, text=True, check=True)
+        i18n_data = json.loads(gjs_res.stdout)
+        self.assertEqual(set(i18n_data.keys()), {"ar", "en"})
+        en_top = set(i18n_data["en"].keys())
+        ar_top = set(i18n_data["ar"].keys())
+        self.assertEqual(ar_top, en_top)
+        for opt_field, expected_ids in (
+            ("clockStyleOptions", expected_keys["clock-style"][1]),
+            ("weatherStyleOptions", expected_keys["weather-style"][1]),
+            ("dateStyleOptions", expected_keys["date-style"][1]),
+            ("horizontalPositionOptions", expected_keys["horizontal-position"][1]),
+        ):
+            self.assertEqual(list(i18n_data["en"][opt_field].keys()), expected_ids)
+            self.assertEqual(list(i18n_data["ar"][opt_field].keys()), expected_ids)
+
+        # Verify all styles are implemented in extension.js
+        ext_js = (ext_dir / "extension.js").read_text(encoding="utf-8")
+        for style_id in expected_keys["clock-style"][1]:
+            if style_id != "hybrid":
+                self.assertIn(f"'{style_id}'", ext_js)
+        for key_name in ("weather-style", "date-style", "horizontal-position"):
+            self.assertIn(f"'{key_name}'", ext_js)
+
+    def test_desktop_helper_lockscreen_screenshot_safety(self):
+        import json
+
+        helper_dir = self._repo_path("files/system/usr/share/gnome-shell/extensions/sadeem-desktop-helper@sadeem.os")
+        meta = json.loads((helper_dir / "metadata.json").read_text(encoding="utf-8"))
+        self.assertIn("user", meta.get("session-modes", []))
+        self.assertIn("unlock-dialog", meta.get("session-modes", []))
+
+        ext_js = (helper_dir / "extension.js").read_text(encoding="utf-8")
+        helper_js = (helper_dir / "captureHelper.js").read_text(encoding="utf-8")
+        ui_js = (helper_dir / "captureUI.js").read_text(encoding="utf-8")
+
+        self.assertIn("Main.sessionMode?.isLocked", ext_js)
+        self.assertIn("Shell.ActionMode.UNLOCK_SCREEN", ext_js)
+        self.assertIn("Main.sessionMode?.isLocked", helper_js)
+        self.assertIn("Main.sessionMode?.isLocked", ui_js)
+        self.assertIn("Shell.ActionMode.UNLOCK_SCREEN", ui_js)
+
+        # Ensure video recording, window listing/capture, and external app launches are guarded when locked
+        for fn_marker in (
+            "_startVideoRecording() {",
+            "_launchBackgroundCommand(argv) {",
+            "_showFileInFolder(filePath) {",
+            "_openParentFolderFallback(file) {",
+            "captureWindowNow(windowId) {",
+        ):
+            self.assertIn(fn_marker, ui_js)
+            body_head = ui_js.split(fn_marker, 1)[1][:120]
+            self.assertIn("_isSessionLocked()", body_head, f"Missing lock guard in {fn_marker}")
+
+        notif_fn = ui_js.split("_notifyCaptureComplete(", 1)[1].split("_startVideoRecording(", 1)[0]
+        self.assertIn("if (!this._isSessionLocked())", notif_fn)
+        self.assertGreaterEqual(notif_fn.count("if (this._isSessionLocked()) return;"), 3)
+
+        self.assertIn("if (this._isSessionLocked())", helper_js.split("ListWindows()", 1)[1][:120])
+        self.assertIn("if (this._isSessionLocked())", helper_js.split("CaptureWindowAsync(", 1)[1][:160])
+        self.assertIn("if (this._isSessionLocked())", helper_js.split("CaptureWindowNow(", 1)[1][:120])
+
 
 if __name__ == "__main__":
     unittest.main()

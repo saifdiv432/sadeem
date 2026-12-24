@@ -2,6 +2,7 @@ import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -61,30 +62,75 @@ function isCoreExcluded(cleanId) {
 }
 
 export default class SadeemDesktopHelperExtension extends Extension {
+    _isSessionLocked() {
+        return Boolean(Main.sessionMode?.isLocked);
+    }
+
+    _allowScreenshotKeybinding() {
+        try {
+            if (typeof Main.wm?.allowKeybinding === 'function') {
+                Main.wm.allowKeybinding(
+                    'show-screenshot-ui',
+                    Shell.ActionMode.NORMAL |
+                    Shell.ActionMode.OVERVIEW |
+                    Shell.ActionMode.POPUP |
+                    Shell.ActionMode.UNLOCK_SCREEN
+                );
+            }
+        } catch (_e) {}
+    }
+
     enable() {
         this._signals = [];
         this._hookedMenus = new Map();
         this._cursorRetryId = 0;
         this._interfaceSettings = new Gio.Settings({ schema_id: 'org.gnome.desktop.interface' });
+        this._allowScreenshotKeybinding();
 
-        // 1. Setup cursor anchoring for clipboard and emoji menus
-        this._setupCursorPopups();
+        // 1. Setup cursor anchoring for clipboard and emoji menus (user session only)
+        if (!this._isSessionLocked())
+            this._setupCursorPopups();
 
         if (Main.extensionManager) {
             const extSig = Main.extensionManager.connect('extension-state-changed', () => {
-                this._setupCursorPopups();
+                if (!this._isSessionLocked())
+                    this._setupCursorPopups();
             });
             this._signals.push({ obj: Main.extensionManager, id: extSig });
         }
 
+        if (Main.sessionMode && typeof Main.sessionMode.connect === 'function') {
+            const modeSig = Main.sessionMode.connect('updated', () => {
+                this._allowScreenshotKeybinding();
+                const locked = this._isSessionLocked();
+                if (this._captureUI && typeof this._captureUI.syncLockState === 'function') {
+                    this._captureUI.syncLockState();
+                }
+                if (locked && this._captureUI?._isOpen &&
+                    (this._captureUI._mediaMode === 'video' || this._captureUI._mode === 'window')) {
+                    this._captureUI.close();
+                } else if (!locked) {
+                    this._setupCursorPopups();
+                    if (!this._layeredPackages || this._layeredPackages.size === 0)
+                        this._queryLayeredPackagesAsync();
+                }
+            });
+            this._signals.push({ obj: Main.sessionMode, id: modeSig });
+        }
+
         // 4. Layered packages async cache
         this._layeredPackages = new Set();
-        this._queryLayeredPackagesAsync();
+        if (!this._isSessionLocked())
+            this._queryLayeredPackagesAsync();
 
         // 5. Hook AppMenu for context menu "Uninstall" option
-        this._hookAppMenu();
+        try {
+            this._hookAppMenu();
+        } catch (err) {
+            console.error('[SadeemDesktopHelper] _hookAppMenu error: ' + err);
+        }
 
-        // 6. Hook Quick Settings screenshot button to launch sadeem-capture
+        // 6. Hook Quick Settings / Print screenshot entry to launch CaptureUI
         this._hookQuickSettingsScreenshot();
 
         // 7. Wayland screen capture bridge, cursor halo, recording indicator, capture UI, and window menu capture
@@ -104,7 +150,11 @@ export default class SadeemDesktopHelperExtension extends Extension {
         this._recordingIndicator._captureHelper = this._captureHelper;
 
         this._windowMenuHelper = new WindowMenuHelper(this._captureUI);
-        this._windowMenuHelper.enable();
+        try {
+            this._windowMenuHelper.enable();
+        } catch (err) {
+            console.error('[SadeemDesktopHelper] _windowMenuHelper.enable error: ' + err);
+        }
     }
 
     disable() {
@@ -217,6 +267,7 @@ export default class SadeemDesktopHelperExtension extends Extension {
 
     _setupCursorPopups(retryCount = 0) {
         try {
+            if (this._isSessionLocked()) return;
             if (!Main.panel || !Main.panel.statusArea) return;
 
             const statusArea = Main.panel.statusArea;
@@ -298,6 +349,9 @@ export default class SadeemDesktopHelperExtension extends Extension {
         };
 
         menu.open = function(animate) {
+            if (helper._isSessionLocked()) {
+                return originalOpen.call(this, animate);
+            }
             let workArea = null;
             const useCursor = helper._shouldAnchorMenuToCursor(indicator, this);
 
@@ -421,15 +475,18 @@ export default class SadeemDesktopHelperExtension extends Extension {
     }
 
     _hookAppMenu() {
+        if (!AppMenu?.prototype?.open) return;
         if (!this._origAppMenuOpen) {
             this._origAppMenuOpen = AppMenu.prototype.open;
             const self = this;
 
             AppMenu.prototype.open = function(animate) {
-                try {
-                    self._injectUninstallerItem(this);
-                } catch (e) {
-                    console.error('[SadeemDesktopHelper] Error injecting uninstaller item in AppMenu: ' + e);
+                if (!self._isSessionLocked()) {
+                    try {
+                        self._injectUninstallerItem(this);
+                    } catch (e) {
+                        console.error('[SadeemDesktopHelper] Error injecting uninstaller item in AppMenu: ' + e);
+                    }
                 }
                 return self._origAppMenuOpen.call(this, animate);
             };
@@ -444,24 +501,34 @@ export default class SadeemDesktopHelperExtension extends Extension {
             const self = this;
             Main.screenshotUI.open = async function(mode) {
                 try {
-                    if (Main.panel.closeQuickSettings) {
+                    if (Main.panel?.closeQuickSettings) {
                         Main.panel.closeQuickSettings();
-                    } else if (Main.panel.statusArea.quickSettings?.menu) {
+                    } else if (Main.panel?.statusArea?.quickSettings?.menu) {
                         Main.panel.statusArea.quickSettings.menu.close(BoxPointer.PopupAnimation.NONE);
                     }
                 } catch (e) {}
 
                 if (self._captureUI) {
-                    self._captureUI.open(mode || 'selection');
+                    const isVideoReq = mode === 'video' || mode === '--video' || mode === 'screencast' || mode === 1;
+                    if (self._isSessionLocked() && isVideoReq) {
+                        return;
+                    }
+                    const safeMode = (mode === 'screen' || mode === 'window' || mode === 'selection') ? mode : 'selection';
+                    const safeMedia = (!self._isSessionLocked() && isVideoReq) ? 'video' : 'photo';
+                    self._captureUI.open(safeMode, safeMedia);
                     return;
                 }
 
+                if (self._isSessionLocked()) {
+                    return;
+                }
                 return self._origScreenshotUIOpen.call(this, mode);
             };
         }
     }
 
     _queryLayeredPackagesAsync() {
+        if (this._isSessionLocked()) return;
         try {
             const proc = new Gio.Subprocess({
                 argv: ['rpm-ostree', 'status', '--json'],
