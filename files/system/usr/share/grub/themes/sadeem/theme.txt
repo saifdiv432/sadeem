@@ -1,0 +1,72 @@
+# Sadeem 45 — Calm Libadwaita GRUB2 Theme (Installed System)
+# Keeps atomic OSTree snapshots visible for one-key rollback without looking intimidating.
+
+title-text: ""
+desktop-image: "background.png"
+desktop-color: "#141418"
+terminal-font: "Adwaita Sans Regular 14"
+terminal-box: "menu_*.png"
+terminal-left: "12%"
+terminal-top: "18%"
+terminal-width: "76%"
+terminal-height: "64%"
+
++ image {
+  left = 50%-42
+  top = 14%
+  width = 84
+  height = 84
+  file = "logo.png"
+}
+
++ label {
+  left = 0
+  top = 14%+100
+  width = 100%
+  align = "center"
+  text = "SADEEM 45"
+  font = "Adwaita Sans Bold 22"
+  color = "#f2f2f6"
+}
+
++ boot_menu {
+  left = 24%
+  top = 34%
+  width = 52%
+  height = 38%
+  item_font = "Adwaita Sans Regular 16"
+  selected_item_font = "Adwaita Sans Bold 16"
+  item_color = "#9494a2"
+  selected_item_color = "#f6f6fa"
+  item_height = 46
+  item_padding = 18
+  item_spacing = 10
+  icon_width = 0
+  icon_height = 0
+  item_icon_space = 0
+  menu_pixmap_style = "menu_*.png"
+  selected_item_pixmap_style = "select_*.png"
+  scrollbar = false
+}
+
++ progress_bar {
+  id = "__timeout__"
+  left = 36%
+  top = 86%
+  width = 28%
+  height = 4
+  show_text = false
+  bar_style = "progress_bar_*.png"
+  highlight_style = "progress_highlight_*.png"
+}
+
++ label {
+  id = "__timeout__"
+  left = 0
+  top = 89%
+  width = 100%
+  align = "center"
+  text = "Starting latest Sadeem snapshot in %d s  ·  Use Up/Down only to roll back"
+  font = "Adwaita Sans Regular 13"
+  color = "#7c7c8a"
+}

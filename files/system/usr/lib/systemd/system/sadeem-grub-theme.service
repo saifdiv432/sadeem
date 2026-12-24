@@ -1,0 +1,14 @@
+[Unit]
+Description=Install Sadeem Calm GRUB2 Theme on Installed Systems
+ConditionPathExists=!/run/initramfs/live
+ConditionPathExists=/boot/grub2
+ConditionPathExists=/usr/share/grub/themes/sadeem/theme.txt
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/sadeem-grub-theme-setup
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

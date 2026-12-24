@@ -60,6 +60,9 @@ WELCOME_TRANSLATIONS: dict[str, dict[str, str]] = {
         "banner_nvidia_title": "NVIDIA graphics card detected — install official drivers from Sadeem Store.",
         "banner_nvidia_btn": "Open Drivers",
         "banner_reboot_title": "System updates or drivers are staged. Restart to apply changes.",
+        "live_banner_title": "Live USB Session — explore Sadeem 45 freely without modifying your disk.",
+        "live_btn_install": "Install Sadeem 45",
+        "live_btn_try": "Try Live Desktop",
         "toast_installing": "Installing in the background; it will appear in your menu shortly.",
         "toast_pack_started": "Started installing {name} in the background via Flathub.",
         "toast_pack_done": "Finished installing {name} ✓",
@@ -202,6 +205,9 @@ WELCOME_TRANSLATIONS: dict[str, dict[str, str]] = {
         "banner_nvidia_title": "تم اكتشاف بطاقة NVIDIA — يمكنك تثبيت التعريف الرسمي من متجر سديم.",
         "banner_nvidia_btn": "فتح التعريفات",
         "banner_reboot_title": "تم تجهيز تحديثات أو تعريفات للنظام. أعد التشغيل لتطبيق التغييرات.",
+        "live_banner_title": "جلسة إقلاع حي — جرّب سديم 45 بحرية دون تعديل أي ملفات على قرصك.",
+        "live_btn_install": "تثبيت سديم 45",
+        "live_btn_try": "متابعة التجربة الحية",
         "toast_installing": "يتم التثبيت في الخلفية وسيظهر التطبيق في القائمة قريباً.",
         "toast_pack_started": "بدأ تثبيت «{name}» في الخلفية عبر Flathub.",
         "toast_pack_done": "اكتمل تثبيت «{name}» ✓",
@@ -338,6 +344,9 @@ _EXTRA_LOCALES_OVERRIDES: dict[str, dict[str, str]] = {
         "banner_nvidia_title": "Carte NVIDIA détectée — installez les pilotes officiels depuis Boutique Sadeem.",
         "banner_nvidia_btn": "Ouvrir les pilotes",
         "banner_reboot_title": "Des mises à jour ou pilotes sont prêts. Redémarrez pour les appliquer.",
+        "live_banner_title": "Session Live USB — explorez Sadeem 45 librement sans modifier votre disque.",
+        "live_btn_install": "Installer Sadeem 45",
+        "live_btn_try": "Essayer le bureau Live",
         "hero_title": "Bienvenue dans Sadeem 45",
         "hero_sub": "Un bureau calme et fiable bâti sur des bases atomiques.\nPersonnalisons votre disposition et votre apparence en quelques étapes.",
         "bar_title": "Choisissez le style de la barre",
@@ -381,6 +390,9 @@ _EXTRA_LOCALES_OVERRIDES: dict[str, dict[str, str]] = {
         "banner_nvidia_title": "GPU NVIDIA detectada: instale los controladores oficiales en Tienda Sadeem.",
         "banner_nvidia_btn": "Abrir controladores",
         "banner_reboot_title": "Hay actualizaciones o controladores listos. Reinicie para aplicarlos.",
+        "live_banner_title": "Sesión Live USB — prueba Sadeem 45 libremente sin modificar tu disco.",
+        "live_btn_install": "Instalar Sadeem 45",
+        "live_btn_try": "Probar escritorio Live",
         "hero_title": "Bienvenido a Sadeem 45",
         "hero_sub": "Un escritorio tranquilo y fiable sobre una base atómica.\nAjustemos su diseño y apariencia en unos pocos pasos.",
         "bar_title": "Elige el estilo de la barra",
@@ -424,6 +436,9 @@ _EXTRA_LOCALES_OVERRIDES: dict[str, dict[str, str]] = {
         "banner_nvidia_title": "NVIDIA-GPU erkannt — offizielle Treiber im Sadeem Store installieren.",
         "banner_nvidia_btn": "Treiber öffnen",
         "banner_reboot_title": "Updates oder Treiber stehen bereit. Zum Anwenden neu starten.",
+        "live_banner_title": "Live-USB-Sitzung — testen Sie Sadeem 45 frei, ohne Ihre Festplatte zu verändern.",
+        "live_btn_install": "Sadeem 45 installieren",
+        "live_btn_try": "Live-Desktop testen",
         "hero_title": "Willkommen bei Sadeem 45",
         "hero_sub": "Ein ruhiger, zuverlässiger Desktop auf atomarer Basis.\nPassen wir Layout und Design in wenigen Schritten an.",
         "bar_title": "Leistenstil wählen",
@@ -467,6 +482,9 @@ _EXTRA_LOCALES_OVERRIDES: dict[str, dict[str, str]] = {
         "banner_nvidia_title": "NVIDIA GPU algılandı — resmi sürücüleri Sadeem Mağazası'ndan yükleyin.",
         "banner_nvidia_btn": "Sürücüleri Aç",
         "banner_reboot_title": "Sistem güncellemeleri veya sürücüler hazır. Uygulamak için yeniden başlatın.",
+        "live_banner_title": "Canlı USB Oturumu — diskinize dokunmadan Sadeem 45'i özgürce deneyin.",
+        "live_btn_install": "Sadeem 45'i Kur",
+        "live_btn_try": "Canlı Masaüstünü Dene",
         "hero_title": "Sadeem 45'e Hoş Geldiniz",
         "hero_sub": "Atomik temel üzerine kurulu sakin ve güvenilir bir masaüstü.\nBirkaç adımda düzeninizi ve görünümünüzü kişiselleştirelim.",
         "bar_title": "Çubuk Stilini Seçin",
@@ -510,6 +528,9 @@ _EXTRA_LOCALES_OVERRIDES: dict[str, dict[str, str]] = {
         "banner_nvidia_title": "Обнаружена карта NVIDIA — установите официальные драйверы в Магазине Sadeem.",
         "banner_nvidia_btn": "Открыть драйверы",
         "banner_reboot_title": "Обновления или драйверы готовы. Перезагрузите систему для применения.",
+        "live_banner_title": "Live USB-сеанс — попробуйте Sadeem 45 без изменений на диске.",
+        "live_btn_install": "Установить Sadeem 45",
+        "live_btn_try": "Продолжить в Live-режиме",
         "hero_title": "Добро пожаловать в Sadeem 45",
         "hero_sub": "Спокойный и надёжный рабочий стол на атомарной основе.\nНастроим оформление и расположение панели за пару минут.",
         "bar_title": "Выберите стиль панели",
@@ -553,6 +574,9 @@ _EXTRA_LOCALES_OVERRIDES: dict[str, dict[str, str]] = {
         "banner_nvidia_title": "Placa NVIDIA detetada — instale os controladores oficiais na Loja Sadeem.",
         "banner_nvidia_btn": "Abrir controladores",
         "banner_reboot_title": "Atualizações ou controladores prontos. Reinicie para aplicar.",
+        "live_banner_title": "Sessão Live USB — experimente o Sadeem 45 livremente sem alterar o disco.",
+        "live_btn_install": "Instalar Sadeem 45",
+        "live_btn_try": "Explorar ambiente Live",
         "hero_title": "Bem-vindo ao Sadeem 45",
         "hero_sub": "Um ambiente calmo e fiável construído sobre bases atómicas.\nVamos personalizar o seu estilo e disposição em poucos passos.",
         "bar_title": "Escolha o estilo da barra",
@@ -596,6 +620,9 @@ _EXTRA_LOCALES_OVERRIDES: dict[str, dict[str, str]] = {
         "banner_nvidia_title": "Scheda NVIDIA rilevata — installa i driver ufficiali da Sadeem Store.",
         "banner_nvidia_btn": "Apri driver",
         "banner_reboot_title": "Aggiornamenti o driver pronti. Riavvia per applicare.",
+        "live_banner_title": "Sessione Live USB — prova Sadeem 45 liberamente senza modificare il disco.",
+        "live_btn_install": "Installa Sadeem 45",
+        "live_btn_try": "Esplora desktop Live",
         "hero_title": "Benvenuto in Sadeem 45",
         "hero_sub": "Un desktop calmo e affidabile su basi atomiche.\nPersonalizziamo layout e aspetto in pochi rapidi passaggi.",
         "bar_title": "Scegli lo stile della barra",
@@ -639,6 +666,9 @@ _EXTRA_LOCALES_OVERRIDES: dict[str, dict[str, str]] = {
         "banner_nvidia_title": "检测到 NVIDIA 显卡 — 可在 Sadeem 商店中安装官方驱动。",
         "banner_nvidia_btn": "打开驱动管理",
         "banner_reboot_title": "系统更新或驱动已就绪，请重启以生效。",
+        "live_banner_title": "Live USB 实时体验 — 无需更改硬盘数据，即可自由试用 Sadeem 45。",
+        "live_btn_install": "安装 Sadeem 45",
+        "live_btn_try": "继续实时体验",
         "hero_title": "欢迎使用 Sadeem 45",
         "hero_sub": "基于原子化系统构建的宁静、可靠桌面。\n只需几步即可定制您的布局与外观。",
         "bar_title": "选择任务栏样式",
@@ -752,6 +782,15 @@ def is_autostart_disabled() -> bool:
     except Exception:
         pass
     return False
+
+
+def is_live_session() -> bool:
+    """Return True when running from a Sadeem Live USB ISO environment."""
+    return (
+        os.path.exists("/run/initramfs/live")
+        or os.environ.get("USER") == "liveuser"
+        or os.environ.get("SADEEM_LIVE_TEST") == "1"
+    )
 
 
 def should_skip_autostart() -> bool:
@@ -1268,12 +1307,21 @@ class WelcomeWindow(Adw.ApplicationWindow):
         header.set_title_widget(self.step_counter_lbl)
         self.toolbar_view.add_top_bar(header)
 
+        # Live USB Session Banner
+        self.is_live = is_live_session()
+        self.live_banner = Adw.Banner()
+        self.live_banner.set_title(t("live_banner_title"))
+        self.live_banner.set_button_label(t("live_btn_install"))
+        self.live_banner.connect("button-clicked", lambda *_: launch_desktop_or_cmd(["liveinst"], ["liveinst"]))
+        self.live_banner.set_revealed(self.is_live)
+        self.toolbar_view.add_top_bar(self.live_banner)
+
         # NVIDIA Notification Banner -> Sadeem Store Drivers
         self.banner = Adw.Banner()
         self.banner.set_title(t("banner_nvidia_title"))
         self.banner.set_button_label(t("banner_nvidia_btn"))
         self.banner.connect("button-clicked", lambda *_: launch_detached(["/usr/bin/sadeem-store", "--tab=drivers"]))
-        self.banner.set_revealed(self.has_nvidia and not self.nvidia_active)
+        self.banner.set_revealed((not self.is_live) and self.has_nvidia and not self.nvidia_active)
         self.toolbar_view.add_top_bar(self.banner)
 
         # Pending Reboot Banner
@@ -1281,7 +1329,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
         self.reboot_banner.set_title(t("banner_reboot_title"))
         self.reboot_banner.set_button_label(t("btn_reboot_now"))
         self.reboot_banner.connect("button-clicked", self.on_reboot_clicked)
-        self.reboot_banner.set_revealed(has_pending_reboot())
+        self.reboot_banner.set_revealed((not self.is_live) and has_pending_reboot())
         self.toolbar_view.add_top_bar(self.reboot_banner)
 
         # Main 9-step Stack
@@ -1353,7 +1401,8 @@ class WelcomeWindow(Adw.ApplicationWindow):
 
         self._sync_ui_states()
         self._go_to(0, animate=False)
-        self.start_flatpak_monitor()
+        if not self.is_live:
+            self.start_flatpak_monitor()
 
     def _install_static_css(self) -> None:
         css = """
@@ -1528,6 +1577,27 @@ class WelcomeWindow(Adw.ApplicationWindow):
         sub.set_justify(Gtk.Justification.CENTER)
         sub.set_wrap(True)
         box.append(sub)
+
+        if self.is_live:
+            live_btns = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+            live_btns.set_halign(Gtk.Align.CENTER)
+            live_btns.set_margin_top(10)
+
+            install_btn = Gtk.Button(label=t("live_btn_install"))
+            install_btn.add_css_class("pill")
+            install_btn.add_css_class("suggested-action")
+            install_btn.set_size_request(180, 42)
+            install_btn.connect("clicked", lambda *_: launch_desktop_or_cmd(["liveinst"], ["liveinst"]))
+            live_btns.append(install_btn)
+
+            try_btn = Gtk.Button(label=t("live_btn_try"))
+            try_btn.add_css_class("pill")
+            try_btn.add_css_class("sadeem-neutral-btn")
+            try_btn.set_size_request(180, 42)
+            try_btn.connect("clicked", lambda *_: self.close())
+            live_btns.append(try_btn)
+
+            box.append(live_btns)
 
         # Quiet, non-blocking background core Flatpak status pill (only revealed when installing/missing)
         self.core_status_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)

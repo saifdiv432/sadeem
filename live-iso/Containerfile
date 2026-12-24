@@ -1,0 +1,10 @@
+# Sadeem 45 Live ISO Container Layer (used only during Live ISO builds)
+# Build with: podman build --cap-add sys_admin --security-opt label=disable --squash -f live-iso/Containerfile live-iso
+ARG BASE_IMAGE=ghcr.io/saifdiv432/sadeem:45
+FROM ${BASE_IMAGE}
+
+ARG BASE_IMAGE=ghcr.io/saifdiv432/sadeem:45
+COPY ./src /src
+RUN --mount=type=cache,target=/var/tmp/libdnf5,id=libdnf5 \
+    chmod +x /src/*.sh && /src/build.sh "${BASE_IMAGE}"
+RUN rm -rf /src

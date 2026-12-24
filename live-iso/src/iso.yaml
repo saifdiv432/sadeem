@@ -1,0 +1,14 @@
+label: "Sadeem-45-Live"
+grub2:
+  default: 0
+  timeout: 10
+  entries:
+    - name: "Try & Install Sadeem 45"
+      linux: "/images/pxeboot/vmlinuz quiet rhgb root=live:CDLABEL=Sadeem-45-Live enforcing=0 rd.live.image"
+      initrd: "/images/pxeboot/initrd.img"
+    - name: "Install Sadeem 45"
+      linux: "/images/pxeboot/vmlinuz quiet rhgb root=live:CDLABEL=Sadeem-45-Live enforcing=0 rd.live.image sadeem.autoinstall=1"
+      initrd: "/images/pxeboot/initrd.img"
+    - name: "Try Sadeem 45 (Basic Graphics)"
+      linux: "/images/pxeboot/vmlinuz quiet rhgb root=live:CDLABEL=Sadeem-45-Live enforcing=0 rd.live.image nomodeset"
+      initrd: "/images/pxeboot/initrd.img"

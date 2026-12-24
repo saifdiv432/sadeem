@@ -398,7 +398,9 @@ modules:
 
         mkdir -p /usr/lib/systemd/user/timers.target.wants && rm -f /usr/lib/systemd/user/timers.target.wants/sadeem-updater-check.timer && ln -sf ../sadeem-housekeeping.timer /usr/lib/systemd/user/timers.target.wants/sadeem-housekeeping.timer && ln -sf ../sadeem-store-check.timer /usr/lib/systemd/user/timers.target.wants/sadeem-store-check.timer && systemctl --global enable sadeem-store-check.timer 2>/dev/null || true
         rm -f /usr/share/applications/sadeem-system.desktop /usr/share/applications/sadeem-welcome.desktop /etc/xdg/autostart/sadeem-welcome.desktop || true
-        chmod +x /usr/bin/sadeem-colors /usr/bin/sadeem-welcome /usr/bin/sadeem-accent-watcher || true
+        chmod +x /usr/bin/sadeem-colors /usr/bin/sadeem-welcome /usr/bin/sadeem-accent-watcher /usr/libexec/sadeem-grub-theme-setup || true
+        /usr/libexec/sadeem-grub-theme-setup --fonts-only || true
+        mkdir -p /usr/lib/systemd/system/multi-user.target.wants && ln -sf ../sadeem-grub-theme.service /usr/lib/systemd/system/multi-user.target.wants/sadeem-grub-theme.service && systemctl enable sadeem-grub-theme.service 2>/dev/null || true
 
   # ============================================================================
   # 5. FINAL BOOT CONFIGURATION

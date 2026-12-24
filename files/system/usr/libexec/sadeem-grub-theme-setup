@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Sadeem 45 GRUB2 Theme Setup Helper
+# - With --fonts-only (image build time): generates PF2 fonts into /usr/share/grub/themes/sadeem.
+# - Without arguments (installed system): copies the Sadeem theme to /boot/grub2/themes/sadeem
+#   and configures /boot/grub2/user.cfg with a calm 3-second rollback-ready boot screen.
+set -euo pipefail
+
+SRC_THEME_DIR="/usr/share/grub/themes/sadeem"
+BOOT_THEME_DIR="/boot/grub2/themes/sadeem"
+USER_CFG="/boot/grub2/user.cfg"
+
+build_pf2_fonts() {
+    local target_dir="$1"
+    command -v grub2-mkfont >/dev/null 2>&1 || return 0
+    [ -d "$target_dir" ] || return 0
+
+    local reg_font=""
+    for cand in \
+        /usr/share/fonts/adwaita-sans-fonts/AdwaitaSans-Regular.ttf \
+        /usr/share/fonts/abattis-cantarell-fonts/Cantarell-Regular.otf \
+        /usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf; do
+        if [ -f "$cand" ]; then
+            reg_font="$cand"
+            break
+        fi
+    done
+
+    local bold_font=""
+    for cand in \
+        /usr/share/fonts/abattis-cantarell-fonts/Cantarell-Bold.otf \
+        /usr/share/fonts/adwaita-sans-fonts/AdwaitaSans-Regular.ttf \
+        /usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf; do
+        if [ -f "$cand" ]; then
+            bold_font="$cand"
+            break
+        fi
+    done
+
+    if [ -n "$reg_font" ]; then
+        for sz in 12 13 14 16; do
+            grub2-mkfont -n "Adwaita Sans Regular" -s "$sz" -o "${target_dir}/adwaita-sans-${sz}.pf2" "$reg_font" 2>/dev/null || true
+        done
+    fi
+
+    if [ -n "$bold_font" ]; then
+        for sz in 16 22; do
+            grub2-mkfont -n "Adwaita Sans Bold" -s "$sz" -o "${target_dir}/adwaita-sans-bold-${sz}.pf2" "$bold_font" 2>/dev/null || true
+        done
+    fi
+}
+
+if [ "${1:-}" = "--fonts-only" ]; then
+    build_pf2_fonts "$SRC_THEME_DIR"
+    exit 0
+fi
+
+# Never touch /boot on a Live USB session
+if [ -e /run/initramfs/live ]; then
+    exit 0
+fi
+
+if [ ! -d "$SRC_THEME_DIR" ] || [ ! -d /boot/grub2 ]; then
+    exit 0
+fi
+
+mkdir -p "$BOOT_THEME_DIR"
+cp -a "${SRC_THEME_DIR}/." "${BOOT_THEME_DIR}/"
+build_pf2_fonts "$BOOT_THEME_DIR"
+
+# Write managed /boot/grub2/user.cfg unless user explicitly opted out
+if [ -f "$USER_CFG" ] && ! grep -q "SADEEM-MANAGED-GRUB-THEME" "$USER_CFG"; then
+    # Preserve user custom config untouched
+    exit 0
+fi
+
+{
+    echo "# SADEEM-MANAGED-GRUB-THEME (remove this comment line to customize manually)"
+    echo "set timeout=3"
+    echo "set timeout_style=menu"
+    echo "set menu_auto_hide=0"
+    echo "insmod all_video"
+    echo "insmod gfxterm"
+    echo "insmod png"
+    echo "set gfxmode=auto"
+    echo "set gfxpayload=keep"
+    echo "terminal_output gfxterm"
+    for pf2 in "${BOOT_THEME_DIR}"/*.pf2; do
+        [ -f "$pf2" ] || continue
+        echo "loadfont \${prefix}/themes/sadeem/$(basename "$pf2")"
+    done
+    echo "set theme=\${prefix}/themes/sadeem/theme.txt"
+} > "${USER_CFG}.tmp"
+
+mv -f "${USER_CFG}.tmp" "$USER_CFG"
+chmod 0644 "$USER_CFG"

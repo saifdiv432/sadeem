@@ -521,6 +521,83 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
         self.assertIn("if (this._isSessionLocked())", helper_js.split("CaptureWindowAsync(", 1)[1][:160])
         self.assertIn("if (this._isSessionLocked())", helper_js.split("CaptureWindowNow(", 1)[1][:120])
 
+    def test_live_iso_pipeline_calm_grub_theme_and_welcome_live_mode(self):
+        import subprocess
+        import yaml
+        from unittest import mock
+
+        # 1. Sadeem GRUB2 theme assets & installed/live configs
+        theme_dir = self._repo_path("files/system/usr/share/grub/themes/sadeem")
+        for asset in (
+            "background.png",
+            "logo.png",
+            "theme.txt",
+            "theme-live.txt",
+            "menu_c.png",
+            "menu_nw.png",
+            "select_c.png",
+            "select_w.png",
+            "progress_bar_c.png",
+            "progress_highlight_c.png",
+        ):
+            self.assertTrue((theme_dir / asset).is_file(), f"Missing GRUB theme asset: {asset}")
+
+        installed_theme = (theme_dir / "theme.txt").read_text(encoding="utf-8")
+        self.assertIn("roll back", installed_theme)
+        live_theme = (theme_dir / "theme-live.txt").read_text(encoding="utf-8")
+        self.assertIn("LIVE ENVIRONMENT", live_theme)
+
+        # 2. Installed GRUB theme helper & systemd unit
+        grub_setup = self._repo_path("files/system/usr/libexec/sadeem-grub-theme-setup")
+        grub_unit = self._repo_path("files/system/usr/lib/systemd/system/sadeem-grub-theme.service")
+        self.assertTrue(grub_setup.is_file())
+        self.assertTrue(grub_unit.is_file())
+        setup_src = grub_setup.read_text(encoding="utf-8")
+        self.assertIn("set timeout=3", setup_src)
+        self.assertIn("set menu_auto_hide=0", setup_src)
+        self.assertIn("SADEEM-MANAGED-GRUB-THEME", setup_src)
+        self.assertIn("/run/initramfs/live", setup_src)
+        self.assertEqual(subprocess.run(["bash", "-n", str(grub_setup)], capture_output=True).returncode, 0)
+
+        # 3. Live ISO pipeline & iso.yaml contract
+        iso_yaml = yaml.safe_load(self._repo_path("live-iso/src/iso.yaml").read_text(encoding="utf-8"))
+        self.assertEqual(iso_yaml["label"], "Sadeem-45-Live")
+        entries = iso_yaml["grub2"]["entries"]
+        self.assertEqual(len(entries), 3)
+        self.assertIn("Try & Install Sadeem 45", entries[0]["name"])
+        self.assertIn("sadeem.autoinstall=1", entries[1]["linux"])
+        self.assertIn("nomodeset", entries[2]["linux"])
+
+        for sh_rel in (
+            "live-iso/src/build.sh",
+            "live-iso/src/build_live_iso.sh",
+            "live-iso/src/sadeem-live-autostart.sh",
+        ):
+            p = self._repo_path(sh_rel)
+            res = subprocess.run(["bash", "-n", str(p)], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stderr)
+
+        live_build_src = self._repo_path("live-iso/src/build.sh").read_text(encoding="utf-8")
+        self.assertIn("ostree-image-signed:docker://", live_build_src)
+        self.assertIn("dracut-live", live_build_src)
+        self.assertIn("livesys_session=gnome", live_build_src)
+        self.assertIn("anaconda-live", live_build_src)
+
+        # 4. Workflow YAML valid & builds live ISO by default
+        wf = yaml.safe_load(self._repo_path(".github/workflows/build-iso.yml").read_text(encoding="utf-8"))
+        self.assertIn("iso", wf["jobs"])
+
+        # 5. sadeem-welcome Live USB mode detection
+        import importlib.machinery
+        import importlib.util
+        w_path = str(self._repo_path("files/system/usr/bin/sadeem-welcome"))
+        loader = importlib.machinery.SourceFileLoader("sadeem_welcome_live_test", w_path)
+        spec = importlib.util.spec_from_loader(loader.name, loader)
+        welcome = importlib.util.module_from_spec(spec)
+        loader.exec_module(welcome)
+        with mock.patch.dict(os.environ, {"SADEEM_LIVE_TEST": "1"}, clear=False):
+            self.assertTrue(welcome.is_live_session())
+
 
 if __name__ == "__main__":
     unittest.main()

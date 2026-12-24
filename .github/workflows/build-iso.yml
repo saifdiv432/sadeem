@@ -6,6 +6,14 @@ on:
         description: "Release tag (e.g. v45)"
         required: false
         default: "v45"
+      iso_type:
+        description: "ISO mode: live (Live USB Desktop + Offline Installer) or installer (Legacy Installer-Only)"
+        required: false
+        type: choice
+        default: "live"
+        options:
+          - "live"
+          - "installer"
   release:
     types: [published]
   push:
@@ -39,22 +47,56 @@ jobs:
           sudo rm -rf /usr/local/lib/android
           sudo rm -rf /opt/ghc
           sudo rm -rf /opt/hostedtoolcache
+          sudo rm -rf /usr/local/share/boost
+          sudo docker system prune -af || true
           echo "Disk space after cleanup:"
           df -h
-
-      - name: Install BlueBuild CLI
-        run: |
-          curl -fsSL https://raw.githubusercontent.com/blue-build/cli/main/install.sh | sudo bash
 
       - name: Log in to GHCR
         run: |
           echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          sudo mkdir -p /root/.docker
+          sudo mkdir -p /root/.docker /root/.config/containers
           sudo cp ~/.docker/config.json /root/.docker/config.json
-          sudo mkdir -p /root/.config/containers
           sudo cp ~/.docker/config.json /root/.config/containers/auth.json
 
-      - name: Generate ISO
+      - name: Build Live USB ISO (Sadeem Live Desktop + Offline Installer + Calm GRUB Theme)
+        if: ${{ (github.event.inputs.iso_type || 'live') == 'live' }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y podman
+          mkdir -p build-output
+
+          echo "=== 1. Building Sadeem 45 Live rootfs container ==="
+          sudo podman build \
+            --cap-add sys_admin \
+            --security-opt label=disable \
+            --squash \
+            --build-arg BASE_IMAGE="ghcr.io/saifdiv432/sadeem:45" \
+            -t localhost/sadeem-45-live:latest \
+            -f live-iso/Containerfile \
+            live-iso
+
+          echo "=== 2. Packaging Live USB UEFI ISO with Sadeem GRUB2 Theme ==="
+          sudo podman run --rm \
+            --cap-add sys_admin \
+            --security-opt label=disable \
+            -e ISO_OUTPUT_NAME="sadeem-45.iso" \
+            -v "$PWD/live-iso/src/build_live_iso.sh:/src/build_live_iso.sh:ro" \
+            --mount type=image,source=localhost/sadeem-45-live:latest,dst=/rootfs \
+            -v "$PWD/build-output:/output" \
+            quay.io/fedora/fedora:latest \
+            /src/build_live_iso.sh
+
+          sudo chmod -R 777 build-output
+
+      - name: Install BlueBuild CLI (Legacy Installer-Only ISO)
+        if: ${{ github.event.inputs.iso_type == 'installer' }}
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/blue-build/cli/main/install.sh | sudo bash
+
+      - name: Generate Legacy Installer-Only ISO
+        if: ${{ github.event.inputs.iso_type == 'installer' }}
         run: |
           mkdir -p build-output
           sudo bluebuild generate-iso \
@@ -65,7 +107,8 @@ jobs:
             image "ghcr.io/saifdiv432/sadeem:45"
           sudo chmod -R 777 build-output
 
-      - name: Customize Anaconda WebUI and Branding in Installer ISO
+      - name: Customize Anaconda WebUI and Branding in Legacy Installer ISO
+        if: ${{ github.event.inputs.iso_type == 'installer' }}
         run: |
           sudo apt-get update && sudo apt-get install -y xorriso squashfs-tools librsvg2-bin
 
