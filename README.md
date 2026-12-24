@@ -64,7 +64,7 @@ systemctl reboot
 Sadeem's native applications are built with **GTK 4** and **Libadwaita**, following GNOME 51 HIG standards and automatically translating across **10 languages** (`ar`, `en`, `fr`, `es`, `de`, `tr`, `ru`, `pt`, `it`, `zh`):
 
 ### Core Applications
-* **Sadeem System (`sadeem-system`):** Unified 5-page system control center (`Adw.NavigationSplitView`):
+* **Sadeem Settings (`sadeem-system`):** Unified system control center (`Adw.NavigationSplitView`):
   * **Updates:** Graphical on-demand checker & updater for `rpm-ostree` system images, Flathub apps, and `sadeem-box` container packages, displaying download counts/sizes before applying, morphing into **Install & Restart** when staged, and triggering cleanup afterward.
   * **Colors & Theme:** Live accent color switcher with presets and a full color wheel syncing `GNOME Shell`, `Libadwaita (GTK4)`, and `GTK3`, plus one-click reset to signature Burgundy (`#7a1c33`).
   * **Sadeem Menu:** Live configuration for `sadeem-menu@sadeem.os` via `org.sadeem.menu` (`Super` key binding, live background opacity `10%–100%`, tile icon size, All Apps sidebar, footer power buttons, separate **Most Used** and **Recently Installed** limits `1–4`, per-group automatic smart-group toggles for `Sadeem Apps / Office / Games / Social`, and independent Appearance / Layout resets).

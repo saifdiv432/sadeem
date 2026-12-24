@@ -31,7 +31,7 @@ class TestSadeemDistroDefaults(unittest.TestCase):
         self.assertNotIn("dash-to-panel", recipe.lower())
 
         for pkg in (
-            "sadeem-atomic-tools-1.0.4-1.noarch.rpm",
+            "sadeem-atomic-tools-1.0.5-1.noarch.rpm",
             "sadeem-system-2.1.6-1.noarch.rpm",
             "sadeem-store-1.1.6-1.noarch.rpm",
             "sadeem-bar-1.2.1-1.noarch.rpm",
@@ -179,9 +179,14 @@ class TestPhase1AuditSadeemRepoFixes(unittest.TestCase):
         self.assertNotIn("misterdownloadmanager", json.dumps(policies).lower())
         self.assertEqual(policies, {"policies": {}})
 
-        mimeapps_path = self._repo_path("files/system/usr/share/applications/mimeapps.list")
-        mimeapps_text = mimeapps_path.read_text(encoding="utf-8")
-        self.assertNotIn("misterdownloadmanager", mimeapps_text.lower())
+        for rel_mime in (
+            "files/system/etc/xdg/mimeapps.list",
+            "files/system/usr/share/applications/mimeapps.list",
+        ):
+            mimeapps_text = self._repo_path(rel_mime).read_text(encoding="utf-8")
+            self.assertNotIn("misterdownloadmanager", mimeapps_text.lower())
+            self.assertIn("application/vnd.appimage=it.mijorus.gearlever.desktop", mimeapps_text)
+            self.assertIn("application/x-iso9660-appimage=it.mijorus.gearlever.desktop", mimeapps_text)
 
         welcome_text = self._repo_path("files/system/usr/bin/sadeem-welcome").read_text(encoding="utf-8")
         lower_welcome = welcome_text.lower()
