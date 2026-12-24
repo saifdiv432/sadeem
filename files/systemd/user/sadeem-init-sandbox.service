@@ -5,8 +5,10 @@ Description=Initialize Sadeem Default Sandbox Container
 After=network-online.target graphical-session.target
 
 [Service]
-Type=oneshot
+Type=simple
 ExecStart=/usr/bin/sadeem-init-sandbox
+Restart=on-failure
+RestartSec=60s
 
 [Install]
 WantedBy=default.target

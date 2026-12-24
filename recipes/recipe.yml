@@ -23,11 +23,12 @@ modules:
   - type: rpm-ostree
     remove:
       - gnome-tour
-      - firefox
-      - firefox-langpacks
       - gnome-software
       - gnome-software-rpm-ostree
     install:
+      # Core offline-ready desktop utilities (Firefox stays pre-installed from Silverblue base)
+      - gnome-text-editor
+
       # Hardware acceleration & codecs
       - libavcodec-freeworld
       - gstreamer1-plugins-bad-freeworld
@@ -117,16 +118,11 @@ modules:
           title: Flathub
           url: https://dl.flathub.org/repo/flathub.flatpakrepo
         install:
-          - org.mozilla.firefox
-          - org.gnome.TextEditor
-          - org.libreoffice.LibreOffice
+          - it.mijorus.gearlever
+          - io.github.dvlv.boxbuddyrs
           - com.mattjakeman.ExtensionManager
           - com.github.tchx84.Flatseal
           - page.tesk.Refine
-          - com.usebottles.bottles
-          - net.davidotek.pupgui2
-          - io.github.dvlv.boxbuddyrs
-          - it.mijorus.gearlever
 
   # Enable flatpak system services and user systemd units
   - type: systemd
@@ -277,8 +273,8 @@ modules:
         dnf install -y --nogpgcheck \
           `# Shared desktop-agnostic system tools & apps (Silverblue & Kinoite)` \
           https://github.com/saifdiv432/sadeem-atomic-tools/releases/download/v1.0.4/sadeem-atomic-tools-1.0.4-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-system/releases/download/v2.1.5/sadeem-system-2.1.5-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-store/releases/download/v1.1.5/sadeem-store-1.1.5-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-system/releases/download/v2.1.6/sadeem-system-2.1.6-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-store/releases/download/v1.1.6/sadeem-store-1.1.6-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-video/releases/download/v1.0.2/sadeem-video-1.0.2-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-video-editor/releases/download/v1.0.2/sadeem-video-editor-1.0.2-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-gallery/releases/download/v1.0.2/sadeem-gallery-1.0.2-1.noarch.rpm \
@@ -306,19 +302,50 @@ modules:
       - 'for d in /usr/share/gnome-shell/extensions/*/schemas; do if [ -d "$d" ]; then glib-compile-schemas "$d"; fi; done'
       - "dconf update"
       - |
-        # Hide GNOME Settings from launcher while redirecting Quick Settings gear to Sadeem Settings
-        # Keep gnome-control-center installed so online-accounts & panel helpers remain available
-        if [ -f /usr/share/applications/org.gnome.Settings.desktop ]; then
-          sed -i 's|^Exec=.*|Exec=/usr/bin/sadeem-system|' /usr/share/applications/org.gnome.Settings.desktop
-          if grep -q '^DBusActivatable=' /usr/share/applications/org.gnome.Settings.desktop; then
-            sed -i 's|^DBusActivatable=.*|DBusActivatable=false|' /usr/share/applications/org.gnome.Settings.desktop
+        # Hide GNOME Settings from launcher while redirecting Quick Settings gear & panel arrows to Sadeem Settings
+        # Keep gnome-control-center and gnome-online-accounts-panel.desktop intact so online-accounts still works
+        _sadeem_redirect_desktop() {
+          local dfile="$1"
+          local target_exec="$2"
+          if [ -f "$dfile" ]; then
+            sed -i "s|^Exec=.*|Exec=${target_exec}|" "$dfile"
+            if grep -q '^DBusActivatable=' "$dfile"; then
+              sed -i 's|^DBusActivatable=.*|DBusActivatable=false|' "$dfile"
+            fi
+            if grep -q '^NoDisplay=' "$dfile"; then
+              sed -i 's|^NoDisplay=.*|NoDisplay=true|' "$dfile"
+            else
+              echo 'NoDisplay=true' >> "$dfile"
+            fi
           fi
-          if grep -q '^NoDisplay=' /usr/share/applications/org.gnome.Settings.desktop; then
-            sed -i 's|^NoDisplay=.*|NoDisplay=true|' /usr/share/applications/org.gnome.Settings.desktop
-          else
-            echo 'NoDisplay=true' >> /usr/share/applications/org.gnome.Settings.desktop
-          fi
-        fi
+        }
+        _sadeem_redirect_desktop /usr/share/applications/org.gnome.Settings.desktop "/usr/bin/sadeem-system"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-wifi-panel.desktop "/usr/bin/sadeem-system --tab=network"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-network-panel.desktop "/usr/bin/sadeem-system --tab=network"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-wwan-panel.desktop "/usr/bin/sadeem-system --tab=network"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-bluetooth-panel.desktop "/usr/bin/sadeem-system --tab=bluetooth"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-power-panel.desktop "/usr/bin/sadeem-system --tab=power"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-display-panel.desktop "/usr/bin/sadeem-system --tab=displays"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-color-panel.desktop "/usr/bin/sadeem-system --tab=displays"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-sound-panel.desktop "/usr/bin/sadeem-system --tab=sound"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-background-panel.desktop "/usr/bin/sadeem-system --tab=appearance"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-multitasking-panel.desktop "/usr/bin/sadeem-system --tab=desktop"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-mouse-panel.desktop "/usr/bin/sadeem-system --tab=devices"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-printers-panel.desktop "/usr/bin/sadeem-system --tab=devices"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-wacom-panel.desktop "/usr/bin/sadeem-system --tab=devices"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-universal-access-panel.desktop "/usr/bin/sadeem-system --tab=devices"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-keyboard-panel.desktop "/usr/bin/sadeem-system --tab=language"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-region-panel.desktop "/usr/bin/sadeem-system --tab=language"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-datetime-panel.desktop "/usr/bin/sadeem-system --tab=language"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-applications-panel.desktop "/usr/bin/sadeem-system --tab=apps"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-notifications-panel.desktop "/usr/bin/sadeem-system --tab=apps"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-privacy-panel.desktop "/usr/bin/sadeem-system --tab=privacy"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-search-panel.desktop "/usr/bin/sadeem-system --tab=privacy"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-wellbeing-panel.desktop "/usr/bin/sadeem-system --tab=privacy"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-users-panel.desktop "/usr/bin/sadeem-system --tab=system"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-sharing-panel.desktop "/usr/bin/sadeem-system --tab=system"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-system-panel.desktop "/usr/bin/sadeem-system --tab=system"
+        _sadeem_redirect_desktop /usr/share/applications/gnome-about-panel.desktop "/usr/bin/sadeem-system --tab=about"
       - "update-desktop-database /usr/share/applications || true"
       - "chmod 644 /usr/share/sadeem/default-flatpaks.json 2>/dev/null || true"
       - |

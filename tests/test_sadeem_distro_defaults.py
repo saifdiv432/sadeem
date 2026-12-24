@@ -32,12 +32,17 @@ class TestSadeemDistroDefaults(unittest.TestCase):
 
         for pkg in (
             "sadeem-atomic-tools-1.0.4-1.noarch.rpm",
-            "sadeem-system-2.1.5-1.noarch.rpm",
-            "sadeem-store-1.1.5-1.noarch.rpm",
+            "sadeem-system-2.1.6-1.noarch.rpm",
+            "sadeem-store-1.1.6-1.noarch.rpm",
             "sadeem-bar-1.2.1-1.noarch.rpm",
             "sadeem-menu-1.2.4-1.noarch.rpm",
         ):
             self.assertIn(pkg, recipe)
+
+        # Firefox stays pre-installed from base image and gnome-text-editor ships as offline RPM
+        self.assertIn("- gnome-text-editor", recipe)
+        self.assertNotIn("- firefox\n", recipe)
+        self.assertNotIn("- firefox-langpacks\n", recipe)
 
         self.assertIn("sadeem-store-check.timer", recipe)
         for removed_systemd in (
@@ -48,8 +53,12 @@ class TestSadeemDistroDefaults(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(REPO_ROOT, removed_systemd)), f"Legacy timer left: {removed_systemd}")
 
         self.assertIn("org.gnome.Settings.desktop", recipe)
+        self.assertIn("gnome-wifi-panel.desktop", recipe)
+        self.assertIn("gnome-bluetooth-panel.desktop", recipe)
+        self.assertIn("gnome-power-panel.desktop", recipe)
+        self.assertIn("gnome-display-panel.desktop", recipe)
         self.assertIn("NoDisplay=true", recipe)
-        self.assertIn("Exec=/usr/bin/sadeem-system", recipe)
+        self.assertIn("/usr/bin/sadeem-system", recipe)
         self.assertIn("DBusActivatable=false", recipe)
         self.assertNotIn("- gnome-control-center", recipe)
 
@@ -184,11 +193,13 @@ class TestPhase1AuditSadeemRepoFixes(unittest.TestCase):
         expected_langs = {"en", "ar", "fr", "es", "de", "tr", "ru", "pt", "it", "zh"}
         self.assertEqual(set(welcome.WELCOME_TRANSLATIONS.keys()), expected_langs)
         en_keys = set(welcome.WELCOME_TRANSLATIONS["en"].keys())
-        self.assertEqual(len(en_keys), 77)
+        self.assertGreaterEqual(len(en_keys), 100)
         for lang, entries in welcome.WELCOME_TRANSLATIONS.items():
             self.assertEqual(set(entries.keys()), en_keys, f"Mismatch in locale {lang}")
-            self.assertNotIn("ZapFast", entries.get("s2_r3_t", ""))
-            self.assertNotIn("Mister", entries.get("s2_r2_t", ""))
+            for val in entries.values():
+                self.assertNotIn("ZapFast", val)
+                self.assertNotIn("Mister", val)
+                self.assertNotIn("Sadeem System", val)
 
     def test_accent_watcher_hardened_and_valid_bash(self):
         import subprocess
@@ -274,6 +285,21 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
         self.assertTrue((systemd_dir / "system" / "sadeem-flatpak-setup.service").is_file())
         init_sb = (systemd_dir / "user" / "sadeem-init-sandbox.service").read_text(encoding="utf-8")
         self.assertIn("ConditionEnvironment=XDG_SESSION_CLASS=user", init_sb)
+        self.assertIn("Restart=on-failure", init_sb)
+
+        import json
+        default_fps = json.loads(self._repo_path("files/system/usr/share/sadeem/default-flatpaks.json").read_text(encoding="utf-8"))
+        fp_ids = [a["app_id"] for a in default_fps]
+        self.assertEqual(
+            fp_ids,
+            [
+                "it.mijorus.gearlever",
+                "io.github.dvlv.boxbuddyrs",
+                "com.mattjakeman.ExtensionManager",
+                "com.github.tchx84.Flatseal",
+                "page.tesk.Refine",
+            ],
+        )
     def test_mimeapps_files_unified_for_pkg_installer(self):
         xdg_mime = self._repo_path("files/system/etc/xdg/mimeapps.list").read_text(encoding="utf-8")
         usr_mime = self._repo_path("files/system/usr/share/applications/mimeapps.list").read_text(encoding="utf-8")
