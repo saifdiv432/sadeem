@@ -36,8 +36,13 @@ class TestSadeemDistroDefaults(unittest.TestCase):
             "sadeem-store-1.1.6-1.noarch.rpm",
             "sadeem-bar-1.2.1-1.noarch.rpm",
             "sadeem-menu-1.2.4-1.noarch.rpm",
+            "rumman-1.1.0-1.noarch.rpm",
+            "rumman-gnome-helper-1.1.0-1.noarch.rpm",
         ):
             self.assertIn(pkg, recipe)
+
+        for rumman_dep in ("- qpdf", "- pngquant", "- pandoc"):
+            self.assertIn(rumman_dep, recipe)
 
         # Firefox stays pre-installed from base image and gnome-text-editor ships as offline RPM
         self.assertIn("- gnome-text-editor", recipe)
