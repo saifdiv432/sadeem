@@ -537,13 +537,17 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
             "menu_nw.png",
             "select_c.png",
             "select_w.png",
+            "rail_quiet.png",
+            "quiet_select_w.png",
             "progress_bar_c.png",
             "progress_highlight_c.png",
         ):
             self.assertTrue((theme_dir / asset).is_file(), f"Missing GRUB theme asset: {asset}")
 
         installed_theme = (theme_dir / "theme.txt").read_text(encoding="utf-8")
-        self.assertIn("roll back", installed_theme)
+        self.assertIn("SNAPSHOTS", installed_theme)
+        self.assertIn("rail_quiet.png", installed_theme)
+        self.assertNotIn("menu_pixmap_style", installed_theme)
         live_theme = (theme_dir / "theme-live.txt").read_text(encoding="utf-8")
         self.assertIn("LIVE ENVIRONMENT", live_theme)
 

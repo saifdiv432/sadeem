@@ -1,5 +1,6 @@
-# Sadeem 45 — Calm Libadwaita GRUB2 Theme (Installed System)
-# Keeps atomic OSTree snapshots visible for one-key rollback without looking intimidating.
+# Sadeem 45 — Calm Libadwaita GRUB2 Theme (Installed System — Variation B)
+# Pure centered OS boot splash (logo + thin 3s auto-boot bar) with atomic OSTree
+# snapshots tucked quietly in the bottom-left corner without a card or box.
 
 title-text: ""
 desktop-image: "background.png"
@@ -11,9 +12,10 @@ terminal-top: "18%"
 terminal-width: "76%"
 terminal-height: "64%"
 
+# Centered calm OS boot hero
 + image {
   left = 50%-42
-  top = 14%
+  top = 34%
   width = 84
   height = 84
   file = "logo.png"
@@ -21,52 +23,60 @@ terminal-height: "64%"
 
 + label {
   left = 0
-  top = 14%+100
+  top = 34%+98
   width = 100%
   align = "center"
-  text = "SADEEM 45"
+  text = "SADEEM"
   font = "Adwaita Sans Bold 22"
-  color = "#f2f2f6"
-}
-
-+ boot_menu {
-  left = 24%
-  top = 34%
-  width = 52%
-  height = 38%
-  item_font = "Adwaita Sans Regular 16"
-  selected_item_font = "Adwaita Sans Bold 16"
-  item_color = "#9494a2"
-  selected_item_color = "#f6f6fa"
-  item_height = 46
-  item_padding = 18
-  item_spacing = 10
-  icon_width = 0
-  icon_height = 0
-  item_icon_space = 0
-  menu_pixmap_style = "menu_*.png"
-  selected_item_pixmap_style = "select_*.png"
-  scrollbar = false
+  color = "#e8e8ee"
 }
 
 + progress_bar {
   id = "__timeout__"
-  left = 36%
-  top = 86%
-  width = 28%
-  height = 4
+  left = 43%
+  top = 34%+142
+  width = 14%
+  height = 3
   show_text = false
   bar_style = "progress_bar_*.png"
   highlight_style = "progress_highlight_*.png"
 }
 
+# Quiet bottom-left rollback corner (no card, no border, low-contrast text)
++ image {
+  left = 3%
+  top = 80%
+  width = 2
+  height = 92
+  file = "rail_quiet.png"
+}
+
 + label {
   id = "__timeout__"
-  left = 0
-  top = 89%
-  width = 100%
-  align = "center"
-  text = "Starting latest Sadeem snapshot in %d s  ·  Use Up/Down only to roll back"
-  font = "Adwaita Sans Regular 13"
-  color = "#7c7c8a"
+  left = 3%+14
+  top = 80%
+  width = 48%
+  align = "left"
+  text = "SNAPSHOTS  ·  AUTO-BOOT IN %dS"
+  font = "Adwaita Sans Regular 12"
+  color = "#545460"
+}
+
++ boot_menu {
+  left = 3%+14
+  top = 80%+22
+  width = 48%
+  height = 15%
+  item_font = "Adwaita Sans Regular 13"
+  selected_item_font = "Adwaita Sans Regular 13"
+  item_color = "#4a4a56"
+  selected_item_color = "#8c8c9a"
+  item_height = 24
+  item_padding = 0
+  item_spacing = 2
+  icon_width = 0
+  icon_height = 0
+  item_icon_space = 0
+  selected_item_pixmap_style = "quiet_select_*.png"
+  scrollbar = false
 }
