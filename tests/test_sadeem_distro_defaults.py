@@ -33,14 +33,14 @@ class TestSadeemDistroDefaults(unittest.TestCase):
         for pkg in (
             "sadeem-atomic-tools-1.0.6-1.noarch.rpm",
             "sadeem-system-2.1.7-1.noarch.rpm",
-            "sadeem-store-1.2.0-1.noarch.rpm",
+            "sadeem-store-1.2.1-1.noarch.rpm",
             "sadeem-video-1.0.3-1.noarch.rpm",
             "sadeem-video-editor-1.0.3-1.noarch.rpm",
             "sadeem-gallery-1.0.3-1.noarch.rpm",
             "sadeem-capture-1.0.3-1.noarch.rpm",
             "sadeem-ai-manager-1.0.3-1.noarch.rpm",
-            "sadeem-bar-1.2.2-1.noarch.rpm",
-            "sadeem-menu-1.2.5-1.noarch.rpm",
+            "sadeem-bar-1.2.3-1.noarch.rpm",
+            "sadeem-menu-1.2.6-1.noarch.rpm",
             "rumman-1.1.0-1.noarch.rpm",
             "rumman-gnome-helper-1.1.0-1.noarch.rpm",
         ):
