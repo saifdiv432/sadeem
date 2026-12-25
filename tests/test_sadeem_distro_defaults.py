@@ -39,8 +39,8 @@ class TestSadeemDistroDefaults(unittest.TestCase):
             "sadeem-gallery-1.0.3-1.noarch.rpm",
             "sadeem-capture-1.0.3-1.noarch.rpm",
             "sadeem-ai-manager-1.0.4-1.noarch.rpm",
-            "sadeem-bar-1.2.3-1.noarch.rpm",
-            "sadeem-menu-1.2.7-1.noarch.rpm",
+            "sadeem-bar-1.2.4-1.noarch.rpm",
+            "sadeem-menu-1.2.8-1.noarch.rpm",
             "rumman-1.1.0-1.noarch.rpm",
             "rumman-gnome-helper-1.1.0-1.noarch.rpm",
         ):
