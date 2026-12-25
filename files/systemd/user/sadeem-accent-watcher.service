@@ -1,14 +1,13 @@
 [Unit]
 ConditionUser=!@system
 ConditionEnvironment=XDG_SESSION_CLASS=user
-Description=Sadeem Settings Accent Color Intercept Watcher
+Description=Sadeem Desktop Migrations Helper
 After=graphical-session.target
 
 [Service]
-Type=simple
+Type=oneshot
+RemainAfterExit=yes
 ExecStart=/usr/bin/sadeem-accent-watcher
-Restart=always
-RestartSec=2
 
 [Install]
 WantedBy=default.target

@@ -2,6 +2,7 @@
 Name=Sadeem
 Name[ar]=سديم
 Comment=Calm and refined acoustic sound theme for Sadeem 45
+Inherits=freedesktop
 Directories=stereo
 
 [stereo]

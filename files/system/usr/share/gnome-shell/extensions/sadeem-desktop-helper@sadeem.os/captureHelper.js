@@ -80,6 +80,7 @@ export class CaptureHelperService {
         this._dbusImpl = null;
         this._nameOwnerId = null;
         this._windowCaptureTimerId = 0;
+        this._pendingWindowCapture = null;
     }
 
     setCaptureUI(captureUI) {
@@ -103,10 +104,7 @@ export class CaptureHelperService {
     }
 
     disable() {
-        if (this._windowCaptureTimerId) {
-            try { GLib.source_remove(this._windowCaptureTimerId); } catch (_e) {}
-            this._windowCaptureTimerId = 0;
-        }
+        this._cancelPendingWindowCapture();
         if (this._dbusImpl) {
             this._dbusImpl.unexport();
             this._dbusImpl = null;
@@ -125,6 +123,63 @@ export class CaptureHelperService {
         return Boolean(Main.sessionMode?.isLocked);
     }
 
+    _cancelPendingWindowCapture() {
+        if (this._windowCaptureTimerId) {
+            try { GLib.source_remove(this._windowCaptureTimerId); } catch (_e) {}
+            this._windowCaptureTimerId = 0;
+        }
+        if (this._pendingWindowCapture) {
+            const pending = this._pendingWindowCapture;
+            this._pendingWindowCapture = null;
+            try { pending.stream?.close(null); } catch (_e) {}
+            try { pending.invocation?.return_value(new GLib.Variant('(b)', [false])); } catch (_e) {}
+        }
+    }
+
+    _validateOutputPath(filePath) {
+        if (typeof filePath !== 'string' || !filePath.trim())
+            return null;
+        if (filePath.includes('\0'))
+            return null;
+        const file = Gio.File.new_for_path(filePath);
+        const canonical = file.get_path();
+        if (!canonical || !canonical.toLowerCase().endsWith('.png'))
+            return null;
+
+        const allowedRoots = [
+            GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES),
+            GLib.get_tmp_dir(),
+            GLib.get_user_cache_dir(),
+            GLib.get_user_runtime_dir(),
+        ].filter(Boolean).map(dir => {
+            const p = Gio.File.new_for_path(dir).get_path();
+            return p ? (p.endsWith('/') ? p : p + '/') : null;
+        }).filter(Boolean);
+
+        const isAllowed = allowedRoots.some(root => canonical.startsWith(root));
+        if (!isAllowed) {
+            console.error('[CaptureHelper] Rejected unsafe output path: ' + canonical);
+            return null;
+        }
+
+        // Refuse overwriting symlinks to prevent symlink-following attacks
+        try {
+            const info = file.query_info(
+                'standard::type,standard::is-symlink',
+                Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS,
+                null
+            );
+            if (info.get_is_symlink() || info.get_file_type() === Gio.FileType.SYMBOLIC_LINK) {
+                console.error('[CaptureHelper] Rejected symlink output path: ' + canonical);
+                return null;
+            }
+        } catch (_e) {
+            // File does not exist yet — safe to create
+        }
+
+        return file;
+    }
+
     OpenUI(mode) {
         try {
             if (this._captureUI) {
@@ -133,8 +188,6 @@ export class CaptureHelperService {
                 let initialMedia = 'photo';
 
                 if (mode === 'video' || mode === '--video' || mode === 'screencast') {
-                    if (locked)
-                        return false;
                     initialMode = 'selection';
                     initialMedia = 'video';
                 } else if (mode === 'screen' || mode === '--screen') {
@@ -185,7 +238,11 @@ export class CaptureHelperService {
 
     CaptureScreenAsync([includeCursor, filePath], invocation) {
         try {
-            const file = Gio.File.new_for_path(filePath);
+            const file = this._validateOutputPath(filePath);
+            if (!file) {
+                invocation.return_value(new GLib.Variant('(b)', [false]));
+                return;
+            }
             const parent = file.get_parent();
             if (parent && !parent.query_exists(null)) {
                 parent.make_directory_with_parents(null);
@@ -195,7 +252,7 @@ export class CaptureHelperService {
                 try {
                     this._screenshotService.screenshot_finish(res);
                     stream.close(null);
-                    this._copyPngToClipboard(filePath);
+                    this._copyPngToClipboard(file.get_path());
                     invocation.return_value(new GLib.Variant('(b)', [true]));
                 } catch (e) {
                     console.error('[CaptureHelper] screenshot_finish error: ' + e);
@@ -210,8 +267,16 @@ export class CaptureHelperService {
     }
 
     CaptureAreaAsync([x, y, width, height, includeCursor, filePath], invocation) {
+        if (width <= 0 || height <= 0) {
+            invocation.return_value(new GLib.Variant('(b)', [false]));
+            return;
+        }
         try {
-            const file = Gio.File.new_for_path(filePath);
+            const file = this._validateOutputPath(filePath);
+            if (!file) {
+                invocation.return_value(new GLib.Variant('(b)', [false]));
+                return;
+            }
             const parent = file.get_parent();
             if (parent && !parent.query_exists(null)) {
                 parent.make_directory_with_parents(null);
@@ -221,7 +286,7 @@ export class CaptureHelperService {
                 try {
                     this._screenshotService.screenshot_area_finish(res);
                     stream.close(null);
-                    this._copyPngToClipboard(filePath);
+                    this._copyPngToClipboard(file.get_path());
                     invocation.return_value(new GLib.Variant('(b)', [true]));
                 } catch (e) {
                     console.error('[CaptureHelper] screenshot_area_finish error: ' + e);
@@ -241,6 +306,11 @@ export class CaptureHelperService {
             return;
         }
         try {
+            const file = this._validateOutputPath(filePath);
+            if (!file) {
+                invocation.return_value(new GLib.Variant('(b)', [false]));
+                return;
+            }
             let targetWin = null;
             if (typeof global !== 'undefined' && global.get_window_actors) {
                 for (const actor of global.get_window_actors()) {
@@ -262,19 +332,20 @@ export class CaptureHelperService {
 
             targetWin.activate(global.get_current_time());
 
-            const file = Gio.File.new_for_path(filePath);
             const parent = file.get_parent();
             if (parent && !parent.query_exists(null)) {
                 parent.make_directory_with_parents(null);
             }
-            const stream = file.replace(null, false, Gio.FileCreateFlags.NONE, null);
+            // Cancel any previous pending window capture cleanly before opening a new stream
+            this._cancelPendingWindowCapture();
 
-            if (this._windowCaptureTimerId) {
-                try { GLib.source_remove(this._windowCaptureTimerId); } catch (_e) {}
-                this._windowCaptureTimerId = 0;
-            }
+            const stream = file.replace(null, false, Gio.FileCreateFlags.NONE, null);
+            const canonicalPath = file.get_path();
+            this._pendingWindowCapture = { stream, invocation };
+
             this._windowCaptureTimerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 60, () => {
                 this._windowCaptureTimerId = 0;
+                this._pendingWindowCapture = null;
                 if (!this._dbusImpl) {
                     try { stream.close(null); } catch (_e) {}
                     invocation.return_value(new GLib.Variant('(b)', [false]));
@@ -285,7 +356,7 @@ export class CaptureHelperService {
                         try {
                             this._screenshotService.screenshot_window_finish(res);
                             stream.close(null);
-                            this._copyPngToClipboard(filePath);
+                            this._copyPngToClipboard(canonicalPath);
                             invocation.return_value(new GLib.Variant('(b)', [true]));
                         } catch (e) {
                             console.error('[CaptureHelper] screenshot_window_finish error: ' + e);
@@ -367,8 +438,6 @@ export class CaptureHelperService {
     }
 
     SetRecordingState(active) {
-        if (this._isSessionLocked() && active)
-            return false;
         if (this._recordingIndicator) {
             this._recordingIndicator.setRecordingActive(active);
             return true;
@@ -394,15 +463,22 @@ export class CaptureHelperService {
 
     _copyPngToClipboard(filePath) {
         try {
-            const [ok, contents] = Gio.File.new_for_path(filePath).load_contents(null);
-            if (ok && contents && contents.length > 0) {
-                const pngBytes = new GLib.Bytes(contents);
-                St.Clipboard.get_default().set_content(
-                    St.ClipboardType.CLIPBOARD,
-                    'image/png',
-                    pngBytes
-                );
-            }
+            const file = Gio.File.new_for_path(filePath);
+            file.load_contents_async(null, (f, res) => {
+                try {
+                    const [ok, contents] = f.load_contents_finish(res);
+                    if (ok && contents && contents.length > 0) {
+                        const pngBytes = new GLib.Bytes(contents);
+                        St.Clipboard.get_default().set_content(
+                            St.ClipboardType.CLIPBOARD,
+                            'image/png',
+                            pngBytes
+                        );
+                    }
+                } catch (e) {
+                    console.error('[CaptureHelper] Clipboard image copy error: ' + e);
+                }
+            });
         } catch (e) {
             console.error('[CaptureHelper] Clipboard image copy error: ' + e);
         }

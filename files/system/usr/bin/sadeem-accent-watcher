@@ -69,8 +69,12 @@ if [ ! -f "$HOME/.config/sadeem/migration-v3.done" ]; then
     gsettings set org.gnome.shell.keybindings show-screenshot-ui "['Print']" 2>/dev/null || true
     gsettings set org.gnome.shell.keybindings screenshot "@as []" 2>/dev/null || true
 
-    # 5. Add custom shortcut for Stop Recording and clean obsolete capture custom binding
-    gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom-sadeem-stop-record/']" 2>/dev/null || true
+    # 5. Add custom shortcut for Stop Recording while preserving any existing user custom shortcuts
+    CURRENT_KEYS=$(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings 2>/dev/null || echo "[]")
+    NEW_KEYS=$(_sadeem_update_ext_list replace_or_append "$CURRENT_KEYS" "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom-sadeem-capture/" "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom-sadeem-stop-record/")
+    if [ -n "$NEW_KEYS" ]; then
+        gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "$NEW_KEYS" 2>/dev/null || true
+    fi
     gsettings reset-recursively org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom-sadeem-capture/ 2>/dev/null || true
 
     gsettings set org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom-sadeem-stop-record/ name "Stop Screen Recording" 2>/dev/null || true
@@ -92,8 +96,12 @@ if [ ! -f "$HOME/.config/sadeem/migration-v5.done" ]; then
     systemctl --user disable --now sadeem-capture.service 2>/dev/null || true
     systemctl --user daemon-reload 2>/dev/null || true
 
-    # Clean custom-sadeem-capture and keep only custom-sadeem-stop-record
-    gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom-sadeem-stop-record/']" 2>/dev/null || true
+    # Clean obsolete custom-sadeem-capture and ensure custom-sadeem-stop-record without erasing user shortcuts
+    CURRENT_KEYS=$(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings 2>/dev/null || echo "[]")
+    NEW_KEYS=$(_sadeem_update_ext_list replace_or_append "$CURRENT_KEYS" "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom-sadeem-capture/" "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom-sadeem-stop-record/")
+    if [ -n "$NEW_KEYS" ]; then
+        gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "$NEW_KEYS" 2>/dev/null || true
+    fi
     gsettings reset-recursively org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom-sadeem-capture/ 2>/dev/null || true
 
     gsettings set org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom-sadeem-stop-record/ name "Stop Screen Recording" 2>/dev/null || true
@@ -140,17 +148,9 @@ if [ ! -f "$HOME/.config/sadeem/migration-v6.done" ]; then
     touch "$HOME/.config/sadeem/migration-v6.done"
 fi
 
-RUNTIME_STAMP="${XDG_RUNTIME_DIR:-/tmp}/sadeem-colors-last-${UID:-$(id -u)}"
-gsettings set org.gnome.desktop.interface accent-color 'red' 2>/dev/null || true
-gsettings monitor org.gnome.desktop.interface accent-color | while read -r line; do
-    val=$(echo "$line" | awk '{print $NF}' | tr -d "'")
-    if [ -n "$val" ] && [ "$val" != "red" ]; then
-        gsettings set org.gnome.desktop.interface accent-color 'red' 2>/dev/null || true
-        now=$(date +%s)
-        last=$(cat "$RUNTIME_STAMP" 2>/dev/null || echo 0)
-        if [ $((now - last)) -ge 2 ]; then
-            echo "$now" > "$RUNTIME_STAMP"
-            /usr/bin/sadeem-colors >/dev/null 2>&1 &
-        fi
-    fi
-done
+# Respect user-selected accent colors from Sadeem Settings / Sadeem Welcome.
+# Burgundy ('red') is initialized once on first login by sadeem-apply-theme.service
+# and must not be reverted when the user picks another palette color.
+RUNTIME_STAMP="${XDG_RUNTIME_DIR:-/tmp}/sadeem-migrations-last-${UID:-$(id -u)}"
+date +%s > "$RUNTIME_STAMP" 2>/dev/null || true
+exit 0

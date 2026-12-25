@@ -8,7 +8,7 @@ import sys
 def main():
     download_url = os.environ.get("DIRECT_URL")
     if not download_url:
-        owner = os.environ.get("HF_USERNAME", "saifeldin432")
+        owner = os.environ.get("HF_USERNAME", "saifdiv432")
         download_url = f"https://huggingface.co/datasets/{owner}/sadeem-iso/resolve/main/sadeem-45.iso"
 
     notes = f"""# 🚀 Sadeem 45 (v45) — Official Installation Image
@@ -48,9 +48,15 @@ Verify that your downloaded ISO matches the attached `SHA256SUMS` file:
 ---
 
 ### 🔄 Direct Rebase for Fedora Atomic Users:
-If you are already running Fedora Silverblue 45 (or any Fedora Atomic desktop), you can switch to Sadeem 45 with a single command without flashing an ISO:
+If you are already running Fedora Silverblue 45 (or any Fedora Atomic desktop), switch to Sadeem 45 in two steps so cryptographic image signing (Cosign) is enabled:
+1. First rebase to install Sadeem's signing key and policy, then reboot:
 ```bash
-rpm-ostree rebase ostree-unverified-registry:ghcr.io/saifdiv432/sadeem:latest
+rpm-ostree rebase ostree-unverified-registry:ghcr.io/saifdiv432/sadeem:45
+systemctl reboot
+```
+2. After rebooting into Sadeem 45, switch to the cryptographically verified signed image:
+```bash
+rpm-ostree rebase ostree-image-signed:docker://ghcr.io/saifdiv432/sadeem:45
 systemctl reboot
 ```
 
@@ -95,9 +101,15 @@ systemctl reboot
 ---
 
 ### 🔄 التحويل المباشر لمستخدمي فيدورا الذرية:
-إذا كنت تستخدم حالياً أي توزيعة ذرية مبنية على فيدورا (مثل Fedora Silverblue 45)، يمكنك التحويل مباشرة عبر طرفية نظامك دون الحاجة لحرق الـ ISO:
+إذا كنت تستخدم حالياً أي توزيعة ذرية مبنية على فيدورا (مثل Fedora Silverblue 45)، يمكنك التحويل إلى سديم 45 بخطوتين مع تفعيل التحقق التشفيري من التوقيع الرقمي (Cosign):
+1. التحويل الأولي لتثبيت مفتاح وسياسة التوقيع الخاصين بسديم ثم إعادة التشغيل:
 ```bash
-rpm-ostree rebase ostree-unverified-registry:ghcr.io/saifdiv432/sadeem:latest
+rpm-ostree rebase ostree-unverified-registry:ghcr.io/saifdiv432/sadeem:45
+systemctl reboot
+```
+2. بعد الإقلاع داخل سديم 45، التحويل النهائي إلى الصورة الموقعة تشفيرياً:
+```bash
+rpm-ostree rebase ostree-image-signed:docker://ghcr.io/saifdiv432/sadeem:45
 systemctl reboot
 ```
 """

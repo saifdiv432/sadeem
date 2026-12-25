@@ -26,9 +26,14 @@ fi
 
 iso_label=$(python3 -c 'import sys, yaml; print(yaml.safe_load(open(sys.argv[1]))["label"])' "$iso_config_file")
 
-# 2. Copy kernel & live initramfs
-cp -av /rootfs/usr/lib/modules/*/initramfs.img /work/iso-root/images/pxeboot/initrd.img
-cp -av /rootfs/usr/lib/modules/*/vmlinuz /work/iso-root/images/pxeboot/vmlinuz
+# 2. Copy kernel & live initramfs (select highest version deterministically if >1 kernel dir exists)
+KDIR=$(find /rootfs/usr/lib/modules -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+if [[ -z "$KDIR" || ! -f "$KDIR/vmlinuz" || ! -f "$KDIR/initramfs.img" ]]; then
+    echo >&2 "ERROR: Missing kernel or live initramfs under /rootfs/usr/lib/modules"
+    exit 1
+fi
+cp -av "$KDIR/initramfs.img" /work/iso-root/images/pxeboot/initrd.img
+cp -av "$KDIR/vmlinuz" /work/iso-root/images/pxeboot/vmlinuz
 
 # 3. Copy EFI directory & Sadeem GRUB2 graphical theme into ISO root
 cp -avT /rootfs/boot/efi/EFI /work/EFI

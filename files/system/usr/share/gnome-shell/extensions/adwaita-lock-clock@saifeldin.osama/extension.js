@@ -309,29 +309,48 @@ export default class AdwaitaLockClockExtension extends Extension {
 
         if (Main.sessionMode) {
             const id = Main.sessionMode.connect('updated', () => {
-                if (this._enabled)
+                if (this._enabled) {
                     this._tryPatchUnlockDialog();
+                    this._restartClockTimer();
+                }
             });
             this._signalIds.push({ obj: Main.sessionMode, id });
         }
         if (Main.screenShield) {
             const id1 = Main.screenShield.connect('active-changed', () => {
-                if (this._enabled)
+                if (this._enabled) {
                     this._tryPatchUnlockDialog();
+                    this._restartClockTimer();
+                }
             });
             const id2 = Main.screenShield.connect('locked-changed', () => {
-                if (this._enabled)
+                if (this._enabled) {
                     this._tryPatchUnlockDialog();
+                    this._restartClockTimer();
+                }
             });
             this._signalIds.push({ obj: Main.screenShield, id: id1 });
             this._signalIds.push({ obj: Main.screenShield, id: id2 });
         }
 
         this._restartClockTimer();
+        this._syncWeatherPolling();
+        if (this._settings) {
+            const wid = this._settings.connect('changed::show-weather', () => this._syncWeatherPolling());
+            this._signalIds.push({ obj: this._settings, id: wid });
+        }
+    }
 
+    _syncWeatherPolling() {
+        if (this._weatherTimerId) {
+            try { GLib.source_remove(this._weatherTimerId); } catch (_e) {}
+            this._weatherTimerId = null;
+        }
+        if (!this._enabled || !this._settings || !this._settings.get_boolean('show-weather'))
+            return;
         this._fetchGeoAndWeather();
         this._weatherTimerId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1800, () => {
-            if (!this._enabled) {
+            if (!this._enabled || !this._settings?.get_boolean('show-weather')) {
                 this._weatherTimerId = null;
                 return GLib.SOURCE_REMOVE;
             }
@@ -434,12 +453,26 @@ export default class AdwaitaLockClockExtension extends Extension {
         this._dialogSignals = [];
     }
 
+    _isLockScreenActive() {
+        return Boolean(
+            Main.sessionMode?.isLocked ||
+            Main.screenShield?.locked ||
+            Main.screenShield?._dialog
+        );
+    }
+
     _restartClockTimer() {
         if (this._clockTimerId) {
             try { GLib.source_remove(this._clockTimerId); } catch (_e) {}
             this._clockTimerId = null;
         }
         if (!this._enabled) return;
+        // Avoid 1Hz CPU wakeups while desktop is unlocked; screenShield/sessionMode signals wake us on lock
+        if (!this._isLockScreenActive()) {
+            if (this._patchedDialog || this._customShell || this._clockCanvas)
+                this._restoreUnlockDialog();
+            return;
+        }
         const intervalSec = (this._settings && !this._settings.get_boolean('show-seconds')) ? 5 : 1;
         this._clockTimerId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, intervalSec, () => {
             if (!this._enabled) {
@@ -2306,6 +2339,7 @@ export default class AdwaitaLockClockExtension extends Extension {
 
     async _fetchGeoAndWeather() {
         if (!this._enabled || !this._settings || !this._httpSession) return;
+        if (!this._settings.get_boolean('show-weather')) return;
         const gen = this._weatherGeneration;
         const isManual = this._settings.get_string('location-mode') === 'manual';
 

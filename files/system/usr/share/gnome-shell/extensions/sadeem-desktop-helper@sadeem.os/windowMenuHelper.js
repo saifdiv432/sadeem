@@ -1,4 +1,5 @@
 import GLib from 'gi://GLib';
+import * as Gettext from 'gettext';
 import { WindowMenu } from 'resource:///org/gnome/shell/ui/windowMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
@@ -13,6 +14,10 @@ const SCREENSHOT_LABELS = {
     pt: 'Tirar captura de ecrã',
     it: 'Cattura schermata',
     zh: '截取屏幕',
+    hi: 'स्क्रीनशॉट लें',
+    ur: 'اسکرین شاٹ لیں',
+    ms: 'Ambil Tangkap Skrin',
+    id: 'Ambil Tangkapan Layar',
 };
 
 const MATCH_TOKENS = [
@@ -26,19 +31,25 @@ const MATCH_TOKENS = [
     'снимок',
     'schermata',
     '截',
+    'स्क्रीनशॉट',
+    'اسکرین شاٹ',
+    'tangkap',
+    'tangkapan',
 ];
 
 function getSystemLanguage() {
+    let foundAny = false;
     for (const key of ['LC_ALL', 'LC_MESSAGES', 'LANGUAGE', 'LANG']) {
         const val = GLib.getenv(key);
         if (val) {
+            foundAny = true;
             const code = val.split(':')[0].split('.')[0].split('_')[0].split('@')[0].toLowerCase();
             if (code in SCREENSHOT_LABELS) {
                 return code;
             }
         }
     }
-    return 'ar';
+    return foundAny ? 'en' : 'ar';
 }
 
 export class WindowMenuHelper {
@@ -86,6 +97,11 @@ export class WindowMenuHelper {
         let existingIdx = -1;
         const children = menu._getMenuItems ? menu._getMenuItems() : (menu.box ? menu.box.get_children() : []);
 
+        let gnomeNativeLabel = '';
+        try {
+            gnomeNativeLabel = (Gettext.domain('gnome-shell').gettext('Take Screenshot') || '').toLowerCase();
+        } catch (_e) {}
+
         for (let i = 0; i < children.length; i++) {
             const item = children[i];
             if (item?._isSadeemCaptureItem) {
@@ -94,7 +110,7 @@ export class WindowMenuHelper {
                 break;
             }
             const txt = item?.label?.get_text ? item.label.get_text().toLowerCase() : '';
-            if (txt && MATCH_TOKENS.some(tok => txt.includes(tok))) {
+            if (txt && ((gnomeNativeLabel && txt === gnomeNativeLabel) || MATCH_TOKENS.some(tok => txt.includes(tok)))) {
                 existingItem = item;
                 existingIdx = i;
                 break;

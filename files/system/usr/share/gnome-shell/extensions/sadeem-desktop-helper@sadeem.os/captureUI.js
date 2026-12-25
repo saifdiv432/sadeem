@@ -578,20 +578,13 @@ class CaptureUI extends St.Widget {
 
     syncLockState() {
         const locked = this._isSessionLocked();
-        if (this._mediaBox) this._mediaBox.visible = !locked;
-        if (this._videoBtn) this._videoBtn.visible = !locked;
         if (this._modeBtnWindow) this._modeBtnWindow.visible = !locked;
-        if (locked) {
-            this._settingsMenuOpen = false;
-            if (this._settingsPopup) this._settingsPopup.visible = false;
-            if (this._videoSettingsRow) this._videoSettingsRow.visible = false;
-            if (this._mediaMode === 'video') this._setMediaMode('photo');
-            if (this._mode === 'window') this._setMode('selection');
+        if (locked && this._mode === 'window') {
+            this._setMode('selection');
         }
     }
 
     _loadMicrophonesAsync() {
-        if (this._isSessionLocked()) return;
         try {
             const sub = new Gio.Subprocess({
                 argv: ['pactl', 'list', 'sources', 'short'],
@@ -614,8 +607,10 @@ class CaptureUI extends St.Widget {
                             }
                         }
                         this._availableMics = mics;
-                        if (mics.length > 0 && !this._selectedMic) {
+                        if (mics.length > 0 && (!this._selectedMic || !mics.some(m => m.name === this._selectedMic))) {
                             this._selectedMic = mics[0].name;
+                        } else if (mics.length === 0) {
+                            this._selectedMic = '';
                         }
                     }
                 } catch (e) {
@@ -665,8 +660,6 @@ class CaptureUI extends St.Widget {
     }
 
     _setMediaMode(mediaMode) {
-        if (this._isSessionLocked() && mediaMode === 'video')
-            mediaMode = 'photo';
         this._mediaMode = mediaMode;
         this._setActorClassState(this._photoBtn, 'sadeem-capture-icon-btn-active', mediaMode === 'photo');
         this._setActorClassState(this._videoBtn, 'sadeem-capture-icon-btn-active', mediaMode === 'video');
@@ -685,7 +678,6 @@ class CaptureUI extends St.Widget {
     }
 
     _toggleMediaMode() {
-        if (this._isSessionLocked()) return;
         this._setMediaMode(this._mediaMode === 'photo' ? 'video' : 'photo');
     }
 
@@ -791,21 +783,17 @@ class CaptureUI extends St.Widget {
 
         const isLocked = this._isSessionLocked();
         const isVideoReq = initialMedia === 'video' || initialMode === 'video' || initialMode === '--video' || initialMode === 'screencast' || initialMode === 1;
-        if (isLocked && isVideoReq) {
-            return;
-        }
         if (isVideoReq) {
             initialMedia = 'video';
             initialMode = 'selection';
         } else if (typeof initialMode !== 'string' || !['selection', 'screen', 'window'].includes(initialMode)) {
             initialMode = 'selection';
         }
-        if (isLocked) {
-            initialMedia = 'photo';
-            if (initialMode === 'window')
-                initialMode = 'selection';
+        if (isLocked && initialMode === 'window') {
+            initialMode = 'selection';
         }
 
+        this._loadMicrophonesAsync();
         // If recording is already active: take silent screenshot immediately
         if (this._isRecording) {
             this.captureSilentScreenshot();
@@ -920,6 +908,14 @@ class CaptureUI extends St.Widget {
         if (this._windowShotTimerId) {
             try { GLib.source_remove(this._windowShotTimerId); } catch (_e) {}
             this._windowShotTimerId = 0;
+        }
+        if (this._recorderSubprocess) {
+            try {
+                this.stopRecording();
+            } catch (_e) {
+                try { this._recorderSubprocess.force_exit(); } catch (_e2) {}
+            }
+            this._recorderSubprocess = null;
         }
         this.close();
         if (this._notifSource) {
@@ -1111,7 +1107,6 @@ class CaptureUI extends St.Widget {
                 return Clutter.EVENT_STOP;
             }
             if (sym === Clutter.KEY_v || sym === Clutter.KEY_V) {
-                if (this._isSessionLocked()) return Clutter.EVENT_STOP;
                 this._toggleMediaMode();
                 return Clutter.EVENT_STOP;
             }
@@ -1308,7 +1303,7 @@ class CaptureUI extends St.Widget {
     // --- Capture & Recording Execution ---
 
     _triggerCapture() {
-        if (this._isSessionLocked() || this._mediaMode === 'photo') {
+        if (this._mediaMode === 'photo') {
             this._capturePhoto();
         } else {
             this._startVideoRecording();
@@ -1599,23 +1594,32 @@ class CaptureUI extends St.Widget {
 
     _playShutterSound() {
         try {
-            GLib.spawn_command_line_async('canberra-gtk-play -i camera-shutter');
-        } catch (e) {
-            // Sound fallback
-        }
+            const player = global.display?.get_sound_player?.();
+            if (player) {
+                player.play_from_theme('screen-capture', 'Screenshot', null);
+                return;
+            }
+        } catch (_e) {}
     }
 
     _copyImageToClipboard(filePath) {
         try {
-            const [ok, contents] = Gio.File.new_for_path(filePath).load_contents(null);
-            if (ok && contents && contents.length > 0) {
-                const pngBytes = new GLib.Bytes(contents);
-                St.Clipboard.get_default().set_content(
-                    St.ClipboardType.CLIPBOARD,
-                    'image/png',
-                    pngBytes
-                );
-            }
+            const file = Gio.File.new_for_path(filePath);
+            file.load_contents_async(null, (f, res) => {
+                try {
+                    const [ok, contents] = f.load_contents_finish(res);
+                    if (ok && contents && contents.length > 0) {
+                        const pngBytes = new GLib.Bytes(contents);
+                        St.Clipboard.get_default().set_content(
+                            St.ClipboardType.CLIPBOARD,
+                            'image/png',
+                            pngBytes
+                        );
+                    }
+                } catch (e) {
+                    console.error('[CaptureUI] Clipboard image copy error: ' + e);
+                }
+            });
         } catch (e) {
             console.error('[CaptureUI] Clipboard image copy error: ' + e);
         }
@@ -1632,6 +1636,10 @@ class CaptureUI extends St.Widget {
                 this._notifSource = null;
             });
             Main.messageTray.add(this._notifSource);
+        } else {
+            try {
+                this._notifSource.iconName = iconName;
+            } catch (_e) {}
         }
         return this._notifSource;
     }
@@ -1768,10 +1776,6 @@ class CaptureUI extends St.Widget {
     // --- Video Recorder Integration ---
 
     _startVideoRecording() {
-        if (this._isSessionLocked()) {
-            this.close();
-            return;
-        }
         const [cx, cy] = global.get_pointer();
         const monitor = this._findMonitorAt(cx, cy) || Main.layoutManager.primaryMonitor;
         const monitorIndex = (Main.layoutManager.monitors ? Main.layoutManager.monitors.indexOf(monitor) : 0);

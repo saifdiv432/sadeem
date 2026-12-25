@@ -221,7 +221,7 @@ export default class EmojiCopy extends Extension {
   }
 
   _getAnchorActor() {
-    return Main.layoutManager?.dummyCursor || this._cursorAnchor;
+    return this._cursorAnchor;
   }
 
   _detachBoxClampWatch() {
@@ -545,7 +545,7 @@ export default class EmojiCopy extends Extension {
       "emoji-keybind",
       this._settings,
       Meta.KeyBindingFlags.NONE,
-      Shell.ActionMode.ALL,
+      Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
       this.toggleMenu.bind(this),
     );
   }

@@ -1,0 +1,9 @@
+.git
+.github
+live-iso
+tests
+build-output
+__pycache__
+*.pyc
+*.iso
+*.img

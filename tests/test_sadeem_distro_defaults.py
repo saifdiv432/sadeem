@@ -31,11 +31,16 @@ class TestSadeemDistroDefaults(unittest.TestCase):
         self.assertNotIn("dash-to-panel", recipe.lower())
 
         for pkg in (
-            "sadeem-atomic-tools-1.0.5-1.noarch.rpm",
-            "sadeem-system-2.1.6-1.noarch.rpm",
-            "sadeem-store-1.1.6-1.noarch.rpm",
-            "sadeem-bar-1.2.1-1.noarch.rpm",
-            "sadeem-menu-1.2.4-1.noarch.rpm",
+            "sadeem-atomic-tools-1.0.6-1.noarch.rpm",
+            "sadeem-system-2.1.7-1.noarch.rpm",
+            "sadeem-store-1.1.7-1.noarch.rpm",
+            "sadeem-video-1.0.3-1.noarch.rpm",
+            "sadeem-video-editor-1.0.3-1.noarch.rpm",
+            "sadeem-gallery-1.0.3-1.noarch.rpm",
+            "sadeem-capture-1.0.3-1.noarch.rpm",
+            "sadeem-ai-manager-1.0.3-1.noarch.rpm",
+            "sadeem-bar-1.2.2-1.noarch.rpm",
+            "sadeem-menu-1.2.5-1.noarch.rpm",
             "rumman-1.1.0-1.noarch.rpm",
             "rumman-gnome-helper-1.1.0-1.noarch.rpm",
         ):
@@ -501,9 +506,9 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
         self.assertIn("Main.sessionMode?.isLocked", ui_js)
         self.assertIn("Shell.ActionMode.UNLOCK_SCREEN", ui_js)
 
-        # Ensure video recording, window listing/capture, and external app launches are guarded when locked
+        # Ensure window listing/capture and external app launches stay guarded when locked,
+        # while both photo capture and video recording remain available via Sadeem CaptureUI.
         for fn_marker in (
-            "_startVideoRecording() {",
             "_launchBackgroundCommand(argv) {",
             "_showFileInFolder(filePath) {",
             "_openParentFolderFallback(file) {",
@@ -512,6 +517,14 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
             self.assertIn(fn_marker, ui_js)
             body_head = ui_js.split(fn_marker, 1)[1][:120]
             self.assertIn("_isSessionLocked()", body_head, f"Missing lock guard in {fn_marker}")
+
+        # Verify lockscreen photo + video recording are NOT blocked
+        start_video_head = ui_js.split("_startVideoRecording() {", 1)[1][:120]
+        self.assertNotIn("_isSessionLocked()", start_video_head)
+        capture_screen_head = helper_js.split("CaptureScreenAsync(", 1)[1][:160]
+        self.assertNotIn("_isSessionLocked()", capture_screen_head)
+        capture_area_head = helper_js.split("CaptureAreaAsync(", 1)[1][:160]
+        self.assertNotIn("_isSessionLocked()", capture_area_head)
 
         notif_fn = ui_js.split("_notifyCaptureComplete(", 1)[1].split("_startVideoRecording(", 1)[0]
         self.assertIn("if (!this._isSessionLocked())", notif_fn)

@@ -54,8 +54,9 @@ if [ "${1:-}" = "--fonts-only" ]; then
     exit 0
 fi
 
-# Never touch /boot on a Live USB session
-if [ -e /run/initramfs/live ]; then
+# Never touch /boot on a running Live USB session (allow execution inside an installed target chroot)
+ROOT_FSTYPE=$(stat -f -c '%T' / 2>/dev/null || true)
+if [ -e /run/initramfs/live ] && { [ "$ROOT_FSTYPE" = "overlayfs" ] || [ "$ROOT_FSTYPE" = "squashfs" ] || [ "$ROOT_FSTYPE" = "tmpfs" ]; }; then
     exit 0
 fi
 

@@ -107,7 +107,7 @@ export default class SadeemDesktopHelperExtension extends Extension {
                     this._captureUI.syncLockState();
                 }
                 if (locked && this._captureUI?._isOpen &&
-                    (this._captureUI._mediaMode === 'video' || this._captureUI._mode === 'window')) {
+                    this._captureUI._mode === 'window') {
                     this._captureUI.close();
                 } else if (!locked) {
                     this._setupCursorPopups();

@@ -1,8 +1,0 @@
-[Unit]
-ConditionUser=!@system
-ConditionEnvironment=XDG_SESSION_CLASS=user
-Description=Reload user D-Bus daemon when Flatpak installs new services
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/systemctl --user reload dbus.service
