@@ -33,7 +33,7 @@ class TestSadeemDistroDefaults(unittest.TestCase):
         for pkg in (
             "sadeem-atomic-tools-1.0.6-1.noarch.rpm",
             "sadeem-system-2.1.7-1.noarch.rpm",
-            "sadeem-store-1.2.1-1.noarch.rpm",
+            "sadeem-store-1.2.2-1.noarch.rpm",
             "sadeem-video-1.0.3-1.noarch.rpm",
             "sadeem-video-editor-1.0.3-1.noarch.rpm",
             "sadeem-gallery-1.0.3-1.noarch.rpm",
@@ -614,6 +614,17 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
         loader.exec_module(welcome)
         with mock.patch.dict(os.environ, {"SADEEM_LIVE_TEST": "1"}, clear=False):
             self.assertTrue(welcome.is_live_session())
+
+        # 6. GRUB theme setup remounts read-only /boot rw->ro & OS image ships grub2-tools-extra + fuse-libs
+        grub_setup = self._repo_path("files/system/usr/libexec/sadeem-grub-theme-setup").read_text(encoding="utf-8")
+        grub_svc = self._repo_path("files/system/usr/lib/systemd/system/sadeem-grub-theme.service").read_text(encoding="utf-8")
+        recipe_txt = self._repo_path("recipes/recipe.yml").read_text(encoding="utf-8")
+        self.assertIn("mount -o remount,rw /boot", grub_setup)
+        self.assertIn("mount -o remount,ro /boot", grub_setup)
+        self.assertIn("trap cleanup_boot_mount EXIT", grub_setup)
+        self.assertIn("ostree-remount.service", grub_svc)
+        for pkg in ("grub2-tools-extra", "fuse-libs", "fuse"):
+            self.assertIn(f"- {pkg}", recipe_txt)
 
 
 if __name__ == "__main__":

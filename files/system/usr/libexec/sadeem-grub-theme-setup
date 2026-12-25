@@ -64,9 +64,32 @@ if [ ! -d "$SRC_THEME_DIR" ] || [ ! -d /boot/grub2 ]; then
     exit 0
 fi
 
+# On Fedora Atomic / Silverblue (OSTree), /boot is mounted read-only by default.
+# Temporarily remount /boot read-write and always restore read-only on exit.
+REMOUNTED_BOOT_RO=0
+cleanup_boot_mount() {
+    sync 2>/dev/null || true
+    if [ "$REMOUNTED_BOOT_RO" -eq 1 ]; then
+        mount -o remount,ro /boot 2>/dev/null || true
+    fi
+}
+trap cleanup_boot_mount EXIT
+
+if mountpoint -q /boot 2>/dev/null; then
+    BOOT_OPTS=$(findmnt -n -o OPTIONS /boot 2>/dev/null || true)
+    case ",${BOOT_OPTS}," in
+        *,ro,*)
+            mount -o remount,rw /boot
+            REMOUNTED_BOOT_RO=1
+            ;;
+    esac
+fi
+
 mkdir -p "$BOOT_THEME_DIR"
 cp -a "${SRC_THEME_DIR}/." "${BOOT_THEME_DIR}/"
 build_pf2_fonts "$BOOT_THEME_DIR"
+chmod 0755 /boot/grub2/themes "$BOOT_THEME_DIR" 2>/dev/null || true
+chmod 0644 "${BOOT_THEME_DIR}"/* 2>/dev/null || true
 
 # Write managed /boot/grub2/user.cfg unless user explicitly opted out
 if [ -f "$USER_CFG" ] && ! grep -q "SADEEM-MANAGED-GRUB-THEME" "$USER_CFG"; then

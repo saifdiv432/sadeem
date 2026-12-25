@@ -3,7 +3,7 @@ Description=Install Sadeem Calm GRUB2 Theme on Installed Systems
 ConditionPathExists=!/run/initramfs/live
 ConditionPathExists=/boot/grub2
 ConditionPathExists=/usr/share/grub/themes/sadeem/theme.txt
-After=local-fs.target
+After=local-fs.target ostree-remount.service
 
 [Service]
 Type=oneshot
