@@ -31,16 +31,16 @@ class TestSadeemDistroDefaults(unittest.TestCase):
         self.assertNotIn("dash-to-panel", recipe.lower())
 
         for pkg in (
-            "sadeem-atomic-tools-1.0.6-1.noarch.rpm",
+            "sadeem-atomic-tools-1.0.7-1.noarch.rpm",
             "sadeem-system-2.1.7-1.noarch.rpm",
-            "sadeem-store-1.2.2-1.noarch.rpm",
+            "sadeem-store-1.2.3-1.noarch.rpm",
             "sadeem-video-1.0.3-1.noarch.rpm",
             "sadeem-video-editor-1.0.3-1.noarch.rpm",
             "sadeem-gallery-1.0.3-1.noarch.rpm",
             "sadeem-capture-1.0.3-1.noarch.rpm",
-            "sadeem-ai-manager-1.0.3-1.noarch.rpm",
+            "sadeem-ai-manager-1.0.4-1.noarch.rpm",
             "sadeem-bar-1.2.3-1.noarch.rpm",
-            "sadeem-menu-1.2.6-1.noarch.rpm",
+            "sadeem-menu-1.2.7-1.noarch.rpm",
             "rumman-1.1.0-1.noarch.rpm",
             "rumman-gnome-helper-1.1.0-1.noarch.rpm",
         ):
@@ -323,6 +323,10 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
             "application/x-rpm=sadeem-pkg-installer.desktop",
             "application/vnd.debian.binary-package=sadeem-pkg-installer.desktop",
             "application/x-deb=sadeem-pkg-installer.desktop",
+            "application/vnd.flatpak=sadeem-pkg-installer.desktop",
+            "application/vnd.flatpak.ref=sadeem-pkg-installer.desktop",
+            "application/vnd.appimage=it.mijorus.gearlever.desktop;sadeem-pkg-installer.desktop;",
+            "application/x-iso9660-appimage=it.mijorus.gearlever.desktop;sadeem-pkg-installer.desktop;",
         ):
             self.assertIn(mime, xdg_mime)
 
