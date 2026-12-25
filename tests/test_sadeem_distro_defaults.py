@@ -33,7 +33,7 @@ class TestSadeemDistroDefaults(unittest.TestCase):
         for pkg in (
             "sadeem-atomic-tools-1.0.6-1.noarch.rpm",
             "sadeem-system-2.1.7-1.noarch.rpm",
-            "sadeem-store-1.1.8-1.noarch.rpm",
+            "sadeem-store-1.1.9-1.noarch.rpm",
             "sadeem-video-1.0.3-1.noarch.rpm",
             "sadeem-video-editor-1.0.3-1.noarch.rpm",
             "sadeem-gallery-1.0.3-1.noarch.rpm",
