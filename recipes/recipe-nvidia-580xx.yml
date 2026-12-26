@@ -11,21 +11,28 @@ modules:
   # ============================================================================
   # PREBUILT NVIDIA 580xx DRIVERS & KERNEL MODULE (BUILT IN CI, ZERO LOCAL AKMODS)
   # ============================================================================
-  - type: rpm-ostree
-    install:
-      - akmod-nvidia-580xx
-      - xorg-x11-drv-nvidia-580xx-cuda
-      - akmods
-
   - type: script
     snippets:
       - |
         set -euo pipefail
+        # Install akmods first so the non-root 'akmods' user exists, then temporarily bypass
+        # akmods-ostree-post during container dnf install (its root akmodsbuild fails when /var is writable).
+        dnf install -y akmods
+        if [ -f /usr/sbin/akmods-ostree-post ]; then
+          mv /usr/sbin/akmods-ostree-post /usr/sbin/akmods-ostree-post.sadeem-bak
+          trap '[ -f /usr/sbin/akmods-ostree-post.sadeem-bak ] && mv /usr/sbin/akmods-ostree-post.sadeem-bak /usr/sbin/akmods-ostree-post' EXIT
+        fi
+        dnf install -y akmod-nvidia-580xx xorg-x11-drv-nvidia-580xx-cuda
+        if [ -f /usr/sbin/akmods-ostree-post.sadeem-bak ]; then
+          mv /usr/sbin/akmods-ostree-post.sadeem-bak /usr/sbin/akmods-ostree-post
+        fi
+
         KVER=$(basename "$(ls -d /usr/lib/modules/* | sort -V | tail -n 1)")
-        echo "Verifying/building prebuilt NVIDIA 580xx kernel module for kernel ${KVER}..."
+        echo "Waiting for any posttrans akmods job, then verifying/building NVIDIA 580xx module for ${KVER}..."
+        while pgrep -f 'akmodsbuild|/usr/sbin/akmods' >/dev/null 2>&1; do sleep 2; done
+        mkdir -p /var/cache/akmods /var/log/akmods
+        chown -R akmods:akmods /var/cache/akmods /var/log/akmods 2>/dev/null || true
         if ! find "/usr/lib/modules/${KVER}/extra" -name 'nvidia*.ko*' 2>/dev/null | grep -q .; then
-          mkdir -p /var/cache/akmods /var/log/akmods
-          chown akmods:akmods /var/cache/akmods 2>/dev/null || true
           akmods --force --kernels "${KVER}" --kmod nvidia-580xx || { cat /var/cache/akmods/*.log /var/log/akmods/*.log 2>/dev/null || true; exit 1; }
         fi
         find "/usr/lib/modules/${KVER}/extra" -name 'nvidia*.ko*' | grep -q .

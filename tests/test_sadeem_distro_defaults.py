@@ -652,10 +652,10 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
         nv_mod_txt = self._repo_path("recipes/recipe-nvidia.yml").read_text(encoding="utf-8")
         nv_580_txt = self._repo_path("recipes/recipe-nvidia-580xx.yml").read_text(encoding="utf-8")
         self.assertIn("from-file: common.yml", nv_mod_txt)
-        self.assertIn("- akmod-nvidia", nv_mod_txt)
+        self.assertIn("akmod-nvidia", nv_mod_txt)
         self.assertIn("--kmod nvidia", nv_mod_txt)
         self.assertIn("from-file: common.yml", nv_580_txt)
-        self.assertIn("- akmod-nvidia-580xx", nv_580_txt)
+        self.assertIn("akmod-nvidia-580xx", nv_580_txt)
         self.assertIn("--kmod nvidia-580xx", nv_580_txt)
         build_wf = yaml.safe_load(self._repo_path(".github/workflows/build.yml").read_text(encoding="utf-8"))
         matrix_recipes = build_wf["jobs"]["bluebuild"]["strategy"]["matrix"]["recipe"]
