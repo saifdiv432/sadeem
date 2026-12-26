@@ -350,7 +350,7 @@ modules:
           https://github.com/saifdiv432/sadeem-video-editor/releases/download/v1.0.4/sadeem-video-editor-1.0.4-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-gallery/releases/download/v1.0.4/sadeem-gallery-1.0.4-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-capture/releases/download/v1.0.4/sadeem-capture-1.0.4-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-paint/releases/download/v1.1.0/sadeem-paint-1.1.0-1.x86_64.rpm \
+          https://github.com/saifdiv432/sadeem-paint/releases/download/v1.2.0/sadeem-paint-1.2.0-1.x86_64.rpm \
           https://github.com/saifdiv432/sadeem-ai-manager/releases/download/v1.0.5/sadeem-ai-manager-1.0.5-1.noarch.rpm \
           https://github.com/saifdiv432/rumman/releases/download/v1.1.1/rumman-1.1.1-1.noarch.rpm \
           `# GNOME Shell extensions & helpers (Silverblue only; omit for Kinoite)` \
