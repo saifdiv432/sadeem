@@ -31,7 +31,10 @@ modules:
 
         KVER=$(basename "$(ls -d /usr/lib/modules/* | sort -V | tail -n 1)")
         echo "Waiting for any posttrans akmods job, then verifying/building NVIDIA 580xx module for ${KVER}..."
-        while pgrep -f 'akmodsbuild|/usr/sbin/akmods' >/dev/null 2>&1; do sleep 2; done
+        for _ in $(seq 1 90); do
+          pgrep -x akmods >/dev/null 2>&1 || pgrep -x akmodsbuild >/dev/null 2>&1 || break
+          sleep 2
+        done
         mkdir -p /var/cache/akmods /var/log/akmods
         chown -R akmods:akmods /var/cache/akmods /var/log/akmods 2>/dev/null || true
         if ! find "/usr/lib/modules/${KVER}/extra" -name 'nvidia*.ko*' 2>/dev/null | grep -q .; then
