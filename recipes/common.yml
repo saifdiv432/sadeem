@@ -5,11 +5,20 @@ modules:
   # 1. HEAVY & STATIC PACKAGES LAYER (rpm-ostree)
   # Cached permanently across builds unless packages or base Fedora version changes.
   # ============================================================================
-  # 1.1 Enable RPM Fusion repositories first
+  # 1.1 Import official RPM Fusion GPG keys locally (avoids intermittent rpmfusion.org wiki HTTP 500)
+  - type: files
+    files:
+      - source: rpm-gpg
+        destination: /usr/share/sadeem/rpm-gpg
+
+  - type: script
+    snippets:
+      - |
+        rpm --import /usr/share/sadeem/rpm-gpg/RPM-GPG-KEY-rpmfusion-free-fedora-2020
+        rpm --import /usr/share/sadeem/rpm-gpg/RPM-GPG-KEY-rpmfusion-nonfree-fedora-2020
+
+  # 1.1b Enable RPM Fusion repositories using CDN mirrors
   - type: rpm-ostree
-    keys:
-      - https://rpmfusion.org/keys?action=AttachFile&do=get&target=RPM-GPG-KEY-rpmfusion-free-fedora-2020
-      - https://rpmfusion.org/keys?action=AttachFile&do=get&target=RPM-GPG-KEY-rpmfusion-nonfree-fedora-2020
     install:
       - https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-%OS_VERSION%.noarch.rpm
       - https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-%OS_VERSION%.noarch.rpm

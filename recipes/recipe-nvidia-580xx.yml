@@ -25,7 +25,8 @@ modules:
         echo "Verifying/building prebuilt NVIDIA 580xx kernel module for kernel ${KVER}..."
         if ! find "/usr/lib/modules/${KVER}/extra" -name 'nvidia*.ko*' 2>/dev/null | grep -q .; then
           mkdir -p /var/cache/akmods /var/log/akmods
-          akmods --force --kernels "${KVER}" --kmod nvidia-580xx
+          chown akmods:akmods /var/cache/akmods 2>/dev/null || true
+          akmods --force --kernels "${KVER}" --kmod nvidia-580xx || { cat /var/cache/akmods/*.log /var/log/akmods/*.log 2>/dev/null || true; exit 1; }
         fi
         find "/usr/lib/modules/${KVER}/extra" -name 'nvidia*.ko*' | grep -q .
         depmod -a "${KVER}"
