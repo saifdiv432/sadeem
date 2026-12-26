@@ -133,8 +133,9 @@ modules:
       - python3-pillow
       - wl-clipboard
 
-      # Container sandbox & compatibility runtime
+      # Container sandbox & compatibility runtime + Local AI ONNX Runtime for Sadeem Paint
       - distrobox
+      - onnxruntime
 
   # Best-effort installation of mesa-va-drivers-freeworld (non-blocking on RPM Fusion Mesa version skew)
   - type: script
@@ -300,6 +301,40 @@ modules:
         done
 
   # ============================================================================
+  # 3.4 BUNDLED OFFLINE AI STUDIO MODELS FOR SADEEM PAINT (/usr/share/sadeem-paint/models)
+  # Cached permanently in its own static OCI layer across app updates (~332 MB, 100% open-source)
+  # ============================================================================
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        mkdir -p /usr/share/sadeem-paint/models
+        cd /usr/share/sadeem-paint/models
+
+        _fetch_model() {
+          local name="$1" url="$2"
+          curl -fL --retry 4 --retry-delay 3 --silent --show-error -o "$name" "$url"
+        }
+
+        _fetch_model "isnet-general-use.onnx" "https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx" &
+        _fetch_model "lama-inpainting.onnx" "https://huggingface.co/opencv/inpainting_lama/resolve/main/inpainting_lama_2025jan.onnx" &
+        _fetch_model "realesrgan-x4v3.onnx" "https://huggingface.co/CoderViking/realesr-general-x4v3-onnx/resolve/main/realesr-general-x4v3.onnx" &
+        _fetch_model "depth-anything-v2-small-q8.onnx" "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx" &
+        _fetch_model "mobilesam-encoder.onnx" "https://huggingface.co/Acly/MobileSAM/resolve/main/mobile_sam_image_encoder.onnx" &
+        _fetch_model "mobilesam-decoder.onnx" "https://huggingface.co/Acly/MobileSAM/resolve/main/sam_mask_decoder_single.onnx" &
+        wait
+
+        sha256sum -c <<'EOF'
+        60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a  isnet-general-use.onnx
+        7df918ac3921d3daf0aae1d219776cf0dc4e4935f035af81841b40adcf74fdf2  lama-inpainting.onnx
+        1940a93ee08283a0a7286183186357b1688fe9fa8ede74604b424586aaddf112  realesrgan-x4v3.onnx
+        fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d  depth-anything-v2-small-q8.onnx
+        580f5fb648ea1062c0aabc26217aed56921985f03f0cbbd852bba81d760cc749  mobilesam-encoder.onnx
+        93915fc7c993ab9d59ab8c9ccd3bce37f7509c81ab4150a74abd4d2abbd8570d  mobilesam-decoder.onnx
+        EOF
+        chmod 0644 /usr/share/sadeem-paint/models/*.onnx
+
+  # ============================================================================
   # 3.5 STANDALONE SADEEM APPS & PACKAGES (RPM RELEASES)
   # Installed from independent GitHub Release RPM packages
   # ============================================================================
@@ -315,6 +350,7 @@ modules:
           https://github.com/saifdiv432/sadeem-video-editor/releases/download/v1.0.4/sadeem-video-editor-1.0.4-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-gallery/releases/download/v1.0.4/sadeem-gallery-1.0.4-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-capture/releases/download/v1.0.4/sadeem-capture-1.0.4-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-paint/releases/download/v1.0.0/sadeem-paint-1.0.0-1.x86_64.rpm \
           https://github.com/saifdiv432/sadeem-ai-manager/releases/download/v1.0.5/sadeem-ai-manager-1.0.5-1.noarch.rpm \
           https://github.com/saifdiv432/rumman/releases/download/v1.1.1/rumman-1.1.1-1.noarch.rpm \
           `# GNOME Shell extensions & helpers (Silverblue only; omit for Kinoite)` \
