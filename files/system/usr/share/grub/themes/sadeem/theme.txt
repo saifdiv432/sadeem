@@ -1,79 +1,80 @@
 # Sadeem 45 — Calm Libadwaita GRUB2 Theme (Installed System — Variation B)
-# Pure centered OS boot splash (logo + thin 3s auto-boot bar) with atomic OSTree
-# snapshots tucked quietly in the bottom-left corner without a card or box.
+# Pure centered OS boot splash (logo + razor-thin 2s auto-boot hairline) with atomic OSTree
+# snapshots tucked quietly in the bottom-left corner and ZERO terminal box rectangle on handoff.
 
 title-text: ""
 desktop-image: "background.png"
-desktop-color: "#141418"
+desktop-color: "#121216"
 terminal-font: "Adwaita Sans Regular 14"
-terminal-box: "menu_*.png"
-terminal-left: "12%"
-terminal-top: "18%"
-terminal-width: "76%"
-terminal-height: "64%"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
 
 # Centered calm OS boot hero
 + image {
-  left = 50%-42
+  left = 50%-48
   top = 34%
-  width = 84
-  height = 84
+  width = 96
+  height = 96
   file = "logo.png"
 }
 
 + label {
   left = 0
-  top = 34%+98
+  top = 34%+114
   width = 100%
   align = "center"
   text = "SADEEM"
   font = "Adwaita Sans Bold 22"
-  color = "#e8e8ee"
+  color = "#ebebf2"
 }
 
 + progress_bar {
   id = "__timeout__"
   left = 43%
-  top = 34%+142
+  top = 34%+154
   width = 14%
-  height = 3
+  height = 4
   show_text = false
-  bar_style = "progress_bar_*.png"
-  highlight_style = "progress_highlight_*.png"
+  bg_color = "#23232b"
+  fg_color = "#9b2944"
+  border_color = "#23232b"
 }
 
-# Quiet bottom-left rollback corner (no card, no border, low-contrast text)
+# Quiet bottom-left rollback corner (no card, no border, subtle accent strip on selection)
 + image {
-  left = 3%
-  top = 80%
+  left = 4%
+  top = 77%
   width = 2
-  height = 92
+  height = 88
   file = "rail_quiet.png"
 }
 
 + label {
   id = "__timeout__"
-  left = 3%+14
-  top = 80%
-  width = 48%
+  left = 4%+14
+  top = 77%
+  width = 46%
   align = "left"
   text = "SNAPSHOTS  ·  AUTO-BOOT IN %dS"
   font = "Adwaita Sans Regular 12"
-  color = "#545460"
+  color = "#626270"
 }
 
 + boot_menu {
-  left = 3%+14
-  top = 80%+22
-  width = 48%
-  height = 15%
+  left = 4%+14
+  top = 77%+24
+  width = 46%
+  height = 17%
   item_font = "Adwaita Sans Regular 13"
   selected_item_font = "Adwaita Sans Regular 13"
-  item_color = "#4a4a56"
-  selected_item_color = "#8c8c9a"
-  item_height = 24
-  item_padding = 0
-  item_spacing = 2
+  item_color = "#5c5c6a"
+  selected_item_color = "#d0d0dc"
+  item_height = 26
+  item_padding = 6
+  item_spacing = 4
   icon_width = 0
   icon_height = 0
   item_icon_space = 0

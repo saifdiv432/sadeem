@@ -21,9 +21,14 @@ REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 class TestSadeemDistroDefaults(unittest.TestCase):
     def test_distro_defaults_replace_arcmenu_and_dash_to_panel(self):
         recipe_path = os.path.join(REPO_ROOT, "recipes/recipe.yml")
+        common_path = os.path.join(REPO_ROOT, "recipes/common.yml")
         with open(recipe_path, "r", encoding="utf-8") as f:
-            recipe = f.read()
+            recipe_top = f.read()
+        with open(common_path, "r", encoding="utf-8") as f:
+            recipe_common = f.read()
+        recipe = recipe_top + "\n" + recipe_common
 
+        self.assertIn("from-file: common.yml", recipe_top)
         self.assertIn("glib-compile-schemas /usr/share/glib-2.0/schemas", recipe)
         self.assertIn("extensions/*/schemas", recipe)
         self.assertIn("dconf update", recipe)
@@ -33,7 +38,7 @@ class TestSadeemDistroDefaults(unittest.TestCase):
         for pkg in (
             "sadeem-atomic-tools-1.0.7-1.noarch.rpm",
             "sadeem-system-2.1.7-1.noarch.rpm",
-            "sadeem-store-1.2.3-1.noarch.rpm",
+            "sadeem-store-1.2.4-1.noarch.rpm",
             "sadeem-video-1.0.3-1.noarch.rpm",
             "sadeem-video-editor-1.0.3-1.noarch.rpm",
             "sadeem-gallery-1.0.3-1.noarch.rpm",
@@ -565,8 +570,12 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
         self.assertIn("SNAPSHOTS", installed_theme)
         self.assertIn("rail_quiet.png", installed_theme)
         self.assertNotIn("menu_pixmap_style", installed_theme)
+        self.assertNotIn("terminal-box:", installed_theme)
+        self.assertIn('fg_color = "#9b2944"', installed_theme)
+        self.assertNotIn('bar_style = "progress_bar_*.png"', installed_theme)
         live_theme = (theme_dir / "theme-live.txt").read_text(encoding="utf-8")
         self.assertIn("LIVE ENVIRONMENT", live_theme)
+        self.assertNotIn("terminal-box:", live_theme)
 
         # 2. Installed GRUB theme helper & systemd unit
         grub_setup = self._repo_path("files/system/usr/libexec/sadeem-grub-theme-setup")
@@ -574,7 +583,7 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
         self.assertTrue(grub_setup.is_file())
         self.assertTrue(grub_unit.is_file())
         setup_src = grub_setup.read_text(encoding="utf-8")
-        self.assertIn("set timeout=3", setup_src)
+        self.assertIn("set timeout=2", setup_src)
         self.assertIn("set menu_auto_hide=0", setup_src)
         self.assertIn("SADEEM-MANAGED-GRUB-THEME", setup_src)
         self.assertIn("/run/initramfs/live", setup_src)
@@ -622,13 +631,35 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
         # 6. GRUB theme setup remounts read-only /boot rw->ro & OS image ships grub2-tools-extra + fuse-libs
         grub_setup = self._repo_path("files/system/usr/libexec/sadeem-grub-theme-setup").read_text(encoding="utf-8")
         grub_svc = self._repo_path("files/system/usr/lib/systemd/system/sadeem-grub-theme.service").read_text(encoding="utf-8")
-        recipe_txt = self._repo_path("recipes/recipe.yml").read_text(encoding="utf-8")
+        recipe_txt = (
+            self._repo_path("recipes/recipe.yml").read_text(encoding="utf-8")
+            + "\n"
+            + self._repo_path("recipes/common.yml").read_text(encoding="utf-8")
+        )
         self.assertIn("mount -o remount,rw /boot", grub_setup)
         self.assertIn("mount -o remount,ro /boot", grub_setup)
         self.assertIn("trap cleanup_boot_mount EXIT", grub_setup)
         self.assertIn("ostree-remount.service", grub_svc)
         for pkg in ("grub2-tools-extra", "fuse-libs", "fuse"):
             self.assertIn(f"- {pkg}", recipe_txt)
+        self.assertIn("systemctl mask fedora-atomic-desktop-appstream-cache-refresh.service", recipe_txt)
+
+        # 7. 3-image NVIDIA prebuilt matrix (base + modern NVIDIA + legacy 580xx) with 1 single Live ISO
+        nv_mod = yaml.safe_load(self._repo_path("recipes/recipe-nvidia.yml").read_text(encoding="utf-8"))
+        nv_580 = yaml.safe_load(self._repo_path("recipes/recipe-nvidia-580xx.yml").read_text(encoding="utf-8"))
+        self.assertEqual(nv_mod["name"], "sadeem-nvidia")
+        self.assertEqual(nv_580["name"], "sadeem-nvidia-580xx")
+        nv_mod_txt = self._repo_path("recipes/recipe-nvidia.yml").read_text(encoding="utf-8")
+        nv_580_txt = self._repo_path("recipes/recipe-nvidia-580xx.yml").read_text(encoding="utf-8")
+        self.assertIn("from-file: common.yml", nv_mod_txt)
+        self.assertIn("- akmod-nvidia", nv_mod_txt)
+        self.assertIn("--kmod nvidia", nv_mod_txt)
+        self.assertIn("from-file: common.yml", nv_580_txt)
+        self.assertIn("- akmod-nvidia-580xx", nv_580_txt)
+        self.assertIn("--kmod nvidia-580xx", nv_580_txt)
+        build_wf = yaml.safe_load(self._repo_path(".github/workflows/build.yml").read_text(encoding="utf-8"))
+        matrix_recipes = build_wf["jobs"]["bluebuild"]["strategy"]["matrix"]["recipe"]
+        self.assertEqual(matrix_recipes, ["recipe.yml", "recipe-nvidia.yml", "recipe-nvidia-580xx.yml"])
 
 
 if __name__ == "__main__":

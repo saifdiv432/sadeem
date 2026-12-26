@@ -99,7 +99,7 @@ fi
 
 {
     echo "# SADEEM-MANAGED-GRUB-THEME (remove this comment line to customize manually)"
-    echo "set timeout=3"
+    echo "set timeout=2"
     echo "set timeout_style=menu"
     echo "set menu_auto_hide=0"
     echo "insmod all_video"
