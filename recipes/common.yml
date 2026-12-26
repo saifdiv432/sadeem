@@ -302,7 +302,7 @@ modules:
 
   # ============================================================================
   # 3.4 BUNDLED OFFLINE AI STUDIO MODELS FOR SADEEM PAINT (/usr/share/sadeem-paint/models)
-  # Cached permanently in its own static OCI layer across app updates (~332 MB, 100% open-source)
+  # Cached permanently in its own static OCI layer across app updates (~246 MB, 100% open-source)
   # ============================================================================
   - type: script
     snippets:
@@ -316,7 +316,7 @@ modules:
           curl -fL --retry 4 --retry-delay 3 --silent --show-error -o "$name" "$url"
         }
 
-        _fetch_model "isnet-general-use.onnx" "https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx" &
+        _fetch_model "ormbg-1024-fp16.onnx" "https://huggingface.co/onnx-community/ormbg-ONNX/resolve/main/onnx/model_fp16.onnx" &
         _fetch_model "lama-inpainting.onnx" "https://huggingface.co/opencv/inpainting_lama/resolve/main/inpainting_lama_2025jan.onnx" &
         _fetch_model "realesrgan-x4v3.onnx" "https://huggingface.co/CoderViking/realesr-general-x4v3-onnx/resolve/main/realesr-general-x4v3.onnx" &
         _fetch_model "depth-anything-v2-small-q8.onnx" "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx" &
@@ -325,7 +325,7 @@ modules:
         wait
 
         sha256sum -c <<'EOF'
-        60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a  isnet-general-use.onnx
+        06e4236d2c2fae771f56b6e4723b6ed870a554b661ea4da4a74f650bbd53cf57  ormbg-1024-fp16.onnx
         7df918ac3921d3daf0aae1d219776cf0dc4e4935f035af81841b40adcf74fdf2  lama-inpainting.onnx
         1940a93ee08283a0a7286183186357b1688fe9fa8ede74604b424586aaddf112  realesrgan-x4v3.onnx
         fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d  depth-anything-v2-small-q8.onnx
@@ -350,7 +350,7 @@ modules:
           https://github.com/saifdiv432/sadeem-video-editor/releases/download/v1.0.4/sadeem-video-editor-1.0.4-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-gallery/releases/download/v1.0.4/sadeem-gallery-1.0.4-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-capture/releases/download/v1.0.4/sadeem-capture-1.0.4-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-paint/releases/download/v1.2.0/sadeem-paint-1.2.0-1.x86_64.rpm \
+          https://github.com/saifdiv432/sadeem-paint/releases/download/v1.3.0/sadeem-paint-1.3.0-1.x86_64.rpm \
           https://github.com/saifdiv432/sadeem-ai-manager/releases/download/v1.0.5/sadeem-ai-manager-1.0.5-1.noarch.rpm \
           https://github.com/saifdiv432/rumman/releases/download/v1.1.1/rumman-1.1.1-1.noarch.rpm \
           `# GNOME Shell extensions & helpers (Silverblue only; omit for Kinoite)` \

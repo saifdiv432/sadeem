@@ -43,7 +43,7 @@ class TestSadeemDistroDefaults(unittest.TestCase):
             "sadeem-video-editor-1.0.4-1.noarch.rpm",
             "sadeem-gallery-1.0.4-1.noarch.rpm",
             "sadeem-capture-1.0.4-1.noarch.rpm",
-            "sadeem-paint-1.2.0-1.x86_64.rpm",
+            "sadeem-paint-1.3.0-1.x86_64.rpm",
             "sadeem-ai-manager-1.0.5-1.noarch.rpm",
             "sadeem-bar-1.2.5-1.noarch.rpm",
             "sadeem-menu-1.2.10-1.noarch.rpm",
@@ -54,7 +54,7 @@ class TestSadeemDistroDefaults(unittest.TestCase):
 
         self.assertIn("- onnxruntime", recipe)
         for model_file in (
-            "isnet-general-use.onnx",
+            "ormbg-1024-fp16.onnx",
             "lama-inpainting.onnx",
             "realesrgan-x4v3.onnx",
             "depth-anything-v2-small-q8.onnx",
