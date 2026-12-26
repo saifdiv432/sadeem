@@ -20,11 +20,13 @@ modules:
         dnf install -y akmods
         if [ -f /usr/sbin/akmods-ostree-post ]; then
           mv /usr/sbin/akmods-ostree-post /usr/sbin/akmods-ostree-post.sadeem-bak
-          trap '[ -f /usr/sbin/akmods-ostree-post.sadeem-bak ] && mv /usr/sbin/akmods-ostree-post.sadeem-bak /usr/sbin/akmods-ostree-post' EXIT
+          printf '#!/bin/sh\nexit 0\n' > /usr/sbin/akmods-ostree-post
+          chmod 0755 /usr/sbin/akmods-ostree-post
+          trap '[ -f /usr/sbin/akmods-ostree-post.sadeem-bak ] && mv -f /usr/sbin/akmods-ostree-post.sadeem-bak /usr/sbin/akmods-ostree-post' EXIT
         fi
         dnf install -y akmod-nvidia xorg-x11-drv-nvidia-cuda
         if [ -f /usr/sbin/akmods-ostree-post.sadeem-bak ]; then
-          mv /usr/sbin/akmods-ostree-post.sadeem-bak /usr/sbin/akmods-ostree-post
+          mv -f /usr/sbin/akmods-ostree-post.sadeem-bak /usr/sbin/akmods-ostree-post
         fi
 
         KVER=$(basename "$(ls -d /usr/lib/modules/* | sort -V | tail -n 1)")

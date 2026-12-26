@@ -36,18 +36,18 @@ class TestSadeemDistroDefaults(unittest.TestCase):
         self.assertNotIn("dash-to-panel", recipe.lower())
 
         for pkg in (
-            "sadeem-atomic-tools-1.0.7-1.noarch.rpm",
-            "sadeem-system-2.1.7-1.noarch.rpm",
-            "sadeem-store-1.2.4-1.noarch.rpm",
-            "sadeem-video-1.0.3-1.noarch.rpm",
-            "sadeem-video-editor-1.0.3-1.noarch.rpm",
-            "sadeem-gallery-1.0.3-1.noarch.rpm",
-            "sadeem-capture-1.0.3-1.noarch.rpm",
-            "sadeem-ai-manager-1.0.4-1.noarch.rpm",
-            "sadeem-bar-1.2.4-1.noarch.rpm",
-            "sadeem-menu-1.2.9-1.noarch.rpm",
-            "rumman-1.1.0-1.noarch.rpm",
-            "rumman-gnome-helper-1.1.0-1.noarch.rpm",
+            "sadeem-atomic-tools-1.0.8-1.noarch.rpm",
+            "sadeem-system-2.1.8-1.noarch.rpm",
+            "sadeem-store-1.2.5-1.noarch.rpm",
+            "sadeem-video-1.0.5-1.noarch.rpm",
+            "sadeem-video-editor-1.0.4-1.noarch.rpm",
+            "sadeem-gallery-1.0.4-1.noarch.rpm",
+            "sadeem-capture-1.0.4-1.noarch.rpm",
+            "sadeem-ai-manager-1.0.5-1.noarch.rpm",
+            "sadeem-bar-1.2.5-1.noarch.rpm",
+            "sadeem-menu-1.2.10-1.noarch.rpm",
+            "rumman-1.1.1-1.noarch.rpm",
+            "rumman-gnome-helper-1.1.1-1.noarch.rpm",
         ):
             self.assertIn(pkg, recipe)
 
@@ -210,7 +210,7 @@ class TestPhase1AuditSadeemRepoFixes(unittest.TestCase):
 
     def test_welcome_translations_complete_and_consistent(self):
         welcome = self._load_welcome_module()
-        expected_langs = {"en", "ar", "fr", "es", "de", "tr", "ru", "pt", "it", "zh"}
+        expected_langs = {"en", "ar", "fr", "es", "de", "tr", "ru", "pt", "it", "zh", "hi", "ur", "ms", "id", "fa", "ps", "uz", "tk"}
         self.assertEqual(set(welcome.WELCOME_TRANSLATIONS.keys()), expected_langs)
         en_keys = set(welcome.WELCOME_TRANSLATIONS["en"].keys())
         self.assertGreaterEqual(len(en_keys), 100)
@@ -357,13 +357,33 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
             res = subprocess.run(["gjs", "-m", tmp.name], capture_output=True, text=True, check=True)
         payload = json.loads(res.stdout)
         langs = set(payload["langs"])
-        self.assertEqual(langs, {"ar", "en", "fr", "es", "de", "tr", "ru", "pt", "it", "zh"})
+        expected_18 = {"ar", "en", "fr", "es", "de", "tr", "ru", "pt", "it", "zh", "hi", "ur", "ms", "id", "fa", "ps", "uz", "tk"}
+        self.assertEqual(langs, expected_18)
         strings_keys = payload["stringsKeys"]
         self.assertEqual(set(strings_keys.keys()), langs)
         en_keys = strings_keys["en"]
         self.assertTrue(len(en_keys) > 40)
         for lang, keys in strings_keys.items():
             self.assertEqual(keys, en_keys, f"captureI18n.js key mismatch in {lang}")
+
+        # Verify windowMenuHelper.js, flatpak-configure-languages.service, and recipes/common.yml cover all 18 languages
+        wm_src = self._repo_path(
+            "files/system/usr/share/gnome-shell/extensions/sadeem-desktop-helper@sadeem.os/windowMenuHelper.js"
+        ).read_text(encoding="utf-8")
+        for lang in expected_18:
+            self.assertIn(f"    {lang}:", wm_src, f"windowMenuHelper.js missing {lang}")
+
+        flatpak_lang_svc = self._repo_path(
+            "files/systemd/system/flatpak-configure-languages.service"
+        ).read_text(encoding="utf-8")
+        self.assertIn("ar;en;fr;es;de;tr;ru;pt;it;zh_CN;hi;ur;ms;id;fa;ps;uz;tk", flatpak_lang_svc)
+
+        common_yml = self._repo_path("recipes/common.yml").read_text(encoding="utf-8")
+        for pkg in (
+            "langpacks-de", "langpacks-pt_BR", "langpacks-fa",
+            "glibc-langpack-ps", "glibc-langpack-uz", "glibc-langpack-tk", "glibc-langpack-fa",
+        ):
+            self.assertIn(f"- {pkg}", common_yml)
 
     def test_lock_clock_uses_number_is_finite_for_coordinates(self):
         clock_js = self._repo_path(
@@ -462,32 +482,41 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
             actual_choices = [c.attrib["value"] for c in key_el.findall("./choices/choice")]
             self.assertEqual(actual_choices, choices, f"Choices mismatch for {key_name}")
 
-        # Verify prefs.js STYLE_CHOICES_I18N parity across supported locales and Adw.ComboRow usage
+        # Verify prefs.js + prefsI18n.js 18-language parity and Adw.ComboRow usage
         prefs_src = (ext_dir / "prefs.js").read_text(encoding="utf-8")
         self.assertIn("Adw.ComboRow", prefs_src)
         for key_name in expected_keys:
             self.assertIn(f"'{key_name}'", prefs_src)
 
-        start = prefs_src.index("const STYLE_CHOICES_I18N = ")
-        end = prefs_src.index("\n};\n", start) + 4
-        snippet = prefs_src[start:end] + "\nprint(JSON.stringify(STYLE_CHOICES_I18N));\n"
+        prefs_i18n_uri = (ext_dir / "prefsI18n.js").resolve().as_uri()
+        snippet = (
+            f'import * as P from "{prefs_i18n_uri}";\n'
+            'print(JSON.stringify({style: P.STYLE_CHOICES_I18N, ui: P.PREFS_STRINGS, supported: P.SUPPORTED_PREFS_LANGUAGES}));\n'
+        )
         with tempfile.NamedTemporaryFile("w", suffix=".mjs", encoding="utf-8") as tmp:
             tmp.write(snippet)
             tmp.flush()
             gjs_res = subprocess.run(["gjs", "-m", tmp.name], capture_output=True, text=True, check=True)
-        i18n_data = json.loads(gjs_res.stdout)
-        self.assertEqual(set(i18n_data.keys()), {"ar", "en"})
+        payload = json.loads(gjs_res.stdout)
+        expected_18 = {"ar", "en", "fr", "es", "de", "tr", "ru", "pt", "it", "zh", "hi", "ur", "ms", "id", "fa", "ps", "uz", "tk"}
+        self.assertEqual(set(payload["supported"]), expected_18)
+        i18n_data = payload["style"]
+        self.assertEqual(set(i18n_data.keys()), expected_18)
         en_top = set(i18n_data["en"].keys())
-        ar_top = set(i18n_data["ar"].keys())
-        self.assertEqual(ar_top, en_top)
-        for opt_field, expected_ids in (
-            ("clockStyleOptions", expected_keys["clock-style"][1]),
-            ("weatherStyleOptions", expected_keys["weather-style"][1]),
-            ("dateStyleOptions", expected_keys["date-style"][1]),
-            ("horizontalPositionOptions", expected_keys["horizontal-position"][1]),
-        ):
-            self.assertEqual(list(i18n_data["en"][opt_field].keys()), expected_ids)
-            self.assertEqual(list(i18n_data["ar"][opt_field].keys()), expected_ids)
+        for lang in expected_18:
+            self.assertEqual(set(i18n_data[lang].keys()), en_top, f"STYLE_CHOICES_I18N mismatch in {lang}")
+            for opt_field, expected_ids in (
+                ("clockStyleOptions", expected_keys["clock-style"][1]),
+                ("weatherStyleOptions", expected_keys["weather-style"][1]),
+                ("dateStyleOptions", expected_keys["date-style"][1]),
+                ("horizontalPositionOptions", expected_keys["horizontal-position"][1]),
+            ):
+                self.assertEqual(list(i18n_data[lang][opt_field].keys()), expected_ids, f"{opt_field} mismatch in {lang}")
+        ui_data = payload["ui"]
+        self.assertEqual(set(ui_data.keys()), expected_18)
+        en_ui = set(ui_data["en"].keys())
+        for lang in expected_18:
+            self.assertEqual(set(ui_data[lang].keys()), en_ui, f"PREFS_STRINGS mismatch in {lang}")
 
         # Verify all styles are implemented in extension.js
         ext_js = (ext_dir / "extension.js").read_text(encoding="utf-8")

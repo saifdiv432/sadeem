@@ -70,20 +70,40 @@ modules:
       - google-noto-sans-devanagari-fonts
       - google-noto-sans-cjk-vf-fonts
 
-      # Localization & 12 language packs
+      # Localization & 18 language packs (with full glibc locale support)
       - langpacks-en
       - langpacks-ar
-      - langpacks-ru
-      - langpacks-es
-      - langpacks-tr
       - langpacks-fr
+      - langpacks-es
+      - langpacks-de
+      - langpacks-tr
+      - langpacks-ru
+      - langpacks-pt_BR
       - langpacks-it
-      - langpacks-hi
       - langpacks-zh_CN
+      - langpacks-hi
       - langpacks-ur
       - langpacks-ms
       - langpacks-id
+      - langpacks-fa
       - glibc-langpack-ar
+      - glibc-langpack-en
+      - glibc-langpack-fr
+      - glibc-langpack-es
+      - glibc-langpack-de
+      - glibc-langpack-tr
+      - glibc-langpack-ru
+      - glibc-langpack-pt
+      - glibc-langpack-it
+      - glibc-langpack-zh
+      - glibc-langpack-hi
+      - glibc-langpack-ur
+      - glibc-langpack-ms
+      - glibc-langpack-id
+      - glibc-langpack-fa
+      - glibc-langpack-ps
+      - glibc-langpack-uz
+      - glibc-langpack-tk
       - gnome-menus
       - adw-gtk3-theme
       - gnome-shell-extension-user-theme
@@ -288,19 +308,19 @@ modules:
       - |
         dnf install -y --nogpgcheck \
           `# Shared desktop-agnostic system tools & apps (Silverblue & Kinoite)` \
-          https://github.com/saifdiv432/sadeem-atomic-tools/releases/download/v1.0.7/sadeem-atomic-tools-1.0.7-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-system/releases/download/v2.1.7/sadeem-system-2.1.7-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-store/releases/download/v1.2.4/sadeem-store-1.2.4-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-video/releases/download/v1.0.3/sadeem-video-1.0.3-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-video-editor/releases/download/v1.0.3/sadeem-video-editor-1.0.3-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-gallery/releases/download/v1.0.3/sadeem-gallery-1.0.3-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-capture/releases/download/v1.0.3/sadeem-capture-1.0.3-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-ai-manager/releases/download/v1.0.4/sadeem-ai-manager-1.0.4-1.noarch.rpm \
-          https://github.com/saifdiv432/rumman/releases/download/v1.1.0/rumman-1.1.0-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-atomic-tools/releases/download/v1.0.8/sadeem-atomic-tools-1.0.8-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-system/releases/download/v2.1.8/sadeem-system-2.1.8-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-store/releases/download/v1.2.5/sadeem-store-1.2.5-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-video/releases/download/v1.0.5/sadeem-video-1.0.5-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-video-editor/releases/download/v1.0.4/sadeem-video-editor-1.0.4-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-gallery/releases/download/v1.0.4/sadeem-gallery-1.0.4-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-capture/releases/download/v1.0.4/sadeem-capture-1.0.4-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-ai-manager/releases/download/v1.0.5/sadeem-ai-manager-1.0.5-1.noarch.rpm \
+          https://github.com/saifdiv432/rumman/releases/download/v1.1.1/rumman-1.1.1-1.noarch.rpm \
           `# GNOME Shell extensions & helpers (Silverblue only; omit for Kinoite)` \
-          https://github.com/saifdiv432/rumman/releases/download/v1.1.0/rumman-gnome-helper-1.1.0-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-bar/releases/download/v1.2.4/sadeem-bar-1.2.4-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-menu/releases/download/v1.2.9/sadeem-menu-1.2.9-1.noarch.rpm
+          https://github.com/saifdiv432/rumman/releases/download/v1.1.1/rumman-gnome-helper-1.1.1-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-bar/releases/download/v1.2.5/sadeem-bar-1.2.5-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-menu/releases/download/v1.2.10/sadeem-menu-1.2.10-1.noarch.rpm
 
   # ============================================================================
   # 4. SADEEM SYSTEM FILES & ASSETS

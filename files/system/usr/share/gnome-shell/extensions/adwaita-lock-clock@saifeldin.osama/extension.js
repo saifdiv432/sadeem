@@ -141,106 +141,147 @@ const I18N = {
         warmer: 'أدفأ من الأمس بـ', cooler: 'أبرد من الأمس بـ', same: 'مثل درجة حرارة الأمس',
         clear: 'صافٍ', partlyCloudy: 'غائم جزئياً', cloudy: 'غائم', fog: 'ضباب',
         drizzle: 'رذاذ', rain: 'ممطر', snow: 'ثلوج', storm: 'عاصفة رعدية',
-        kmh: 'كم/س', ms: 'م/ث', mph: 'ميل/س'
+        kmh: 'كم/س', ms: 'م/ث', mph: 'ميل/س', weekPrefix: 'الأسبوع', am: 'ص', pm: 'م'
     },
     en: {
         humidity: 'Humidity', wind: 'Wind', feels: 'Feels Like', uv: 'UV Index',
         warmer: 'warmer than yesterday', cooler: 'cooler than yesterday', same: 'Same as yesterday',
         clear: 'Clear', partlyCloudy: 'Partly Cloudy', cloudy: 'Cloudy', fog: 'Foggy',
         drizzle: 'Drizzle', rain: 'Rain', snow: 'Snow', storm: 'Thunderstorm',
-        kmh: 'km/h', ms: 'm/s', mph: 'mph'
+        kmh: 'km/h', ms: 'm/s', mph: 'mph', weekPrefix: 'Week', am: 'AM', pm: 'PM'
     },
     es: {
         humidity: 'Humedad', wind: 'Viento', feels: 'Sensación', uv: 'Índice UV',
         warmer: 'más cálido que ayer', cooler: 'más fresco que ayer', same: 'Igual que ayer',
         clear: 'Despejado', partlyCloudy: 'Parc. nublado', cloudy: 'Nublado', fog: 'Niebla',
         drizzle: 'Llovizna', rain: 'Lluvia', snow: 'Nieve', storm: 'Tormenta',
-        kmh: 'km/h', ms: 'm/s', mph: 'mph'
+        kmh: 'km/h', ms: 'm/s', mph: 'mph', weekPrefix: 'Semana', am: 'AM', pm: 'PM'
     },
     fr: {
         humidity: 'Humidité', wind: 'Vent', feels: 'Ressenti', uv: 'Indice UV',
         warmer: 'plus chaud qu’hier', cooler: 'plus frais qu’hier', same: 'Comme hier',
         clear: 'Dégagé', partlyCloudy: 'Part. nuageux', cloudy: 'Nuageux', fog: 'Brouillard',
         drizzle: 'Bruine', rain: 'Pluie', snow: 'Neige', storm: 'Orage',
-        kmh: 'km/h', ms: 'm/s', mph: 'mph'
+        kmh: 'km/h', ms: 'm/s', mph: 'mph', weekPrefix: 'Semaine', am: 'AM', pm: 'PM'
     },
     fa: {
         humidity: 'رطوبت', wind: 'باد', feels: 'احساس', uv: 'شاخص UV',
         warmer: 'گرم‌تر از دیروز', cooler: 'خنک‌تر از دیروز', same: 'مشابه دیروز',
         clear: 'صاف', partlyCloudy: 'نیمه‌ابری', cloudy: 'ابری', fog: 'مه‌آلود',
         drizzle: 'نم‌نم باران', rain: 'بارانی', snow: 'برفی', storm: 'طوفان',
-        kmh: 'km/h', ms: 'm/s', mph: 'mph'
+        kmh: 'کم/س', ms: 'م/ث', mph: 'مایل/س', weekPrefix: 'هفته', am: 'ق.ظ', pm: 'ب.ظ'
     },
     tr: {
         humidity: 'Nem', wind: 'Rüzgar', feels: 'Hissedilen', uv: 'UV İndeksi',
         warmer: 'dünden sıcak', cooler: 'dünden serin', same: 'Dünle aynı',
         clear: 'Açık', partlyCloudy: 'Parçalı Bulutlu', cloudy: 'Bulutlu', fog: 'Sisli',
         drizzle: 'Çisenti', rain: 'Yağmurlu', snow: 'Karlı', storm: 'Fırtına',
-        kmh: 'km/s', ms: 'm/s', mph: 'mph'
+        kmh: 'km/s', ms: 'm/s', mph: 'mph', weekPrefix: 'Hafta', am: 'ÖÖ', pm: 'ÖS'
     },
     ur: {
         humidity: 'نمی', wind: 'ہوا', feels: 'محسوس', uv: 'UV انڈیکس',
         warmer: 'کل سے گرم', cooler: 'کل سے ٹھنڈا', same: 'کل جیسا',
         clear: 'صاف', partlyCloudy: 'جزوی ابر آلود', cloudy: 'ابر آلود', fog: 'دھند',
         drizzle: 'بوندا باندی', rain: 'بارش', snow: 'برف باری', storm: 'طوفان',
-        kmh: 'km/h', ms: 'm/s', mph: 'mph'
+        kmh: 'کلومیٹر/گھنٹہ', ms: 'میٹر/سیکنڈ', mph: 'میل/گھنٹہ', weekPrefix: 'ہفتہ', am: 'صبح', pm: 'شام'
     },
     id: {
         humidity: 'Kelembapan', wind: 'Angin', feels: 'Terasa', uv: 'Indeks UV',
         warmer: 'lebih hangat dari kemarin', cooler: 'lebih sejuk dari kemarin', same: 'Sama seperti kemarin',
         clear: 'Cerah', partlyCloudy: 'Berawan Sebagian', cloudy: 'Berawan', fog: 'Berkabut',
         drizzle: 'Gerimis', rain: 'Hujan', snow: 'Salju', storm: 'Badai',
-        kmh: 'km/j', ms: 'm/d', mph: 'mph'
+        kmh: 'km/j', ms: 'm/d', mph: 'mph', weekPrefix: 'Minggu', am: 'AM', pm: 'PM'
+    },
+    ms: {
+        humidity: 'Kelembapan', wind: 'Angin', feels: 'Terasa', uv: 'Indeks UV',
+        warmer: 'lebih panas daripada semalam', cooler: 'lebih sejuk daripada semalam', same: 'Sama seperti semalam',
+        clear: 'Cerah', partlyCloudy: 'Separa Berawan', cloudy: 'Mendung', fog: 'Berkabus',
+        drizzle: 'Gerimis', rain: 'Hujan', snow: 'Salji', storm: 'Ribut Petir',
+        kmh: 'km/j', ms: 'm/s', mph: 'bsj', weekPrefix: 'Minggu', am: 'PG', pm: 'PTG'
+    },
+    hi: {
+        humidity: 'नमी', wind: 'हवा', feels: 'अनुभव', uv: 'UV सूचकांक',
+        warmer: 'कल से अधिक गर्म', cooler: 'कल से अधिक ठंडा', same: 'कल के समान',
+        clear: 'साफ़', partlyCloudy: 'आंशिक बादल', cloudy: 'बादल छाए', fog: 'कोहरा',
+        drizzle: 'बूंदाबांदी', rain: 'बारिश', snow: 'बर्फ़बारी', storm: 'आंधी-तूफ़ान',
+        kmh: 'किमी/घं', ms: 'मी/से', mph: 'मील/घं', weekPrefix: 'सप्ताह', am: 'पूर्वाह्न', pm: 'अपराह्न'
+    },
+    ps: {
+        humidity: 'رطوبت', wind: 'باد', feels: 'احساس', uv: 'UV شاخص',
+        warmer: 'له پرون څخه ګرم', cooler: 'له پرون څخه یخ', same: 'د پرون په څېر',
+        clear: 'صاف', partlyCloudy: 'نيمه ورېځ', cloudy: 'ورېځ', fog: 'غبار',
+        drizzle: 'نرم باران', rain: 'باران', snow: 'واوره', storm: 'توفان',
+        kmh: 'کم/س', ms: 'م/ث', mph: 'مایل/س', weekPrefix: 'اونۍ', am: 'غ.م', pm: 'غ.و'
+    },
+    uz: {
+        humidity: 'Namlik', wind: 'Shamol', feels: 'His etiladi', uv: 'UV indeksi',
+        warmer: 'kechagidan iliqroq', cooler: 'kechagidan salqinroq', same: 'Kechagi bilan bir xil',
+        clear: 'Ochiq', partlyCloudy: 'Qisman bulutli', cloudy: 'Bulutli', fog: 'Tuman',
+        drizzle: 'Mayda yomgʻir', rain: 'Yomgʻir', snow: 'Qor', storm: 'Momaqaldiroq',
+        kmh: 'km/soat', ms: 'm/s', mph: 'mil/soat', weekPrefix: 'Hafta', am: 'TO', pm: 'TK'
+    },
+    tk: {
+        humidity: 'Çyglylyk', wind: 'Ýel', feels: 'Duýulýar', uv: 'UV indeksi',
+        warmer: 'düýnküden ýyly', cooler: 'düýnküden salkyn', same: 'Düýnki ýaly',
+        clear: 'Açyk', partlyCloudy: 'Bölekleýin bulutly', cloudy: 'Bulutly', fog: 'Duman',
+        drizzle: 'Çisňi', rain: 'Ýagyş', snow: 'Gar', storm: 'Ýyldyrymly tupan',
+        kmh: 'km/sag', ms: 'm/s', mph: 'mil/sag', weekPrefix: 'Hepde', am: 'ÖÖ', pm: 'ÖS'
     },
     sw: {
         humidity: 'Unyevu', wind: 'Upepo', feels: 'Inahisiwa', uv: 'Kiwango UV',
         warmer: 'joto kuliko jana', cooler: 'baridi kuliko jana', same: 'Sawa na jana',
         clear: 'Shwari', partlyCloudy: 'Mawingu kiasi', cloudy: 'Mawingu', fog: 'Ukungu',
         drizzle: 'Manyunyu', rain: 'Mvua', snow: 'Theluji', storm: 'Dhoruba',
-        kmh: 'km/h', ms: 'm/s', mph: 'mph', weekPrefix: 'Wiki'
+        kmh: 'km/h', ms: 'm/s', mph: 'mph', weekPrefix: 'Wiki', am: 'AM', pm: 'PM'
     },
     de: {
         humidity: 'Feuchte', wind: 'Wind', feels: 'Gefühlt', uv: 'UV-Index',
         warmer: 'wärmer als gestern', cooler: 'kühler als gestern', same: 'Wie gestern',
         clear: 'Klar', partlyCloudy: 'Teilw. bewölkt', cloudy: 'Bewölkt', fog: 'Nebel',
         drizzle: 'Nieselregen', rain: 'Regen', snow: 'Schnee', storm: 'Gewitter',
-        kmh: 'km/h', ms: 'm/s', mph: 'mph', weekPrefix: 'KW'
+        kmh: 'km/h', ms: 'm/s', mph: 'mph', weekPrefix: 'KW', am: 'AM', pm: 'PM'
     },
     ru: {
         humidity: 'Влажность', wind: 'Ветер', feels: 'Ощущается', uv: 'УФ-индекс',
         warmer: 'теплее чем вчера', cooler: 'холоднее чем вчера', same: 'Как вчера',
         clear: 'Ясно', partlyCloudy: 'Перем. облачность', cloudy: 'Облачно', fog: 'Туман',
         drizzle: 'Морось', rain: 'Дождь', snow: 'Снег', storm: 'Гроза',
-        kmh: 'км/ч', ms: 'м/с', mph: 'миль/ч', weekPrefix: 'Неделя'
+        kmh: 'км/ч', ms: 'м/с', mph: 'миль/ч', weekPrefix: 'Неделя', am: 'ДП', pm: 'ПП'
     },
     zh: {
         humidity: '湿度', wind: '风速', feels: '体感', uv: '紫外线',
         warmer: '比昨天暖和', cooler: '比昨天凉爽', same: '与昨天相同',
         clear: '晴朗', partlyCloudy: '多云', cloudy: '阴天', fog: '雾',
         drizzle: '毛毛雨', rain: '雨', snow: '雪', storm: '雷暴',
-        kmh: 'km/h', ms: 'm/s', mph: 'mph', weekPrefix: '第', weekSuffix: '周'
+        kmh: 'km/h', ms: 'm/s', mph: 'mph', weekPrefix: '第', weekSuffix: '周', am: '上午', pm: '下午'
     },
     ja: {
         humidity: '湿度', wind: '風速', feels: '体感', uv: 'UV指数',
         warmer: '昨日より暖かい', cooler: '昨日より涼しい', same: '昨日と同じ',
         clear: '快晴', partlyCloudy: '晴れ時々曇り', cloudy: '曇り', fog: '霧',
         drizzle: '霧雨', rain: '雨', snow: '雪', storm: '雷雨',
-        kmh: 'km/h', ms: 'm/s', mph: 'mph', weekPrefix: '第', weekSuffix: '週'
+        kmh: 'km/h', ms: 'm/s', mph: 'mph', weekPrefix: '第', weekSuffix: '週', am: '午前', pm: '午後'
     },
     pt: {
         humidity: 'Humidade', wind: 'Vento', feels: 'Sensação', uv: 'Índice UV',
         warmer: 'mais quente que ontem', cooler: 'mais fresco que ontem', same: 'Igual a ontem',
         clear: 'Limpo', partlyCloudy: 'Parc. nublado', cloudy: 'Nublado', fog: 'Nevoeiro',
         drizzle: 'Chuvisco', rain: 'Chuva', snow: 'Neve', storm: 'Trovoada',
-        kmh: 'km/h', ms: 'm/s', mph: 'mph', weekPrefix: 'Semana'
+        kmh: 'km/h', ms: 'm/s', mph: 'mph', weekPrefix: 'Semana', am: 'AM', pm: 'PM'
     },
     it: {
         humidity: 'Umidità', wind: 'Vento', feels: 'Percepita', uv: 'Indice UV',
         warmer: 'più caldo di ieri', cooler: 'più fresco di ieri', same: 'Come ieri',
         clear: 'Sereno', partlyCloudy: 'Parz. nuvoloso', cloudy: 'Nuvoloso', fog: 'Nebbia',
         drizzle: 'Pioggerella', rain: 'Pioggia', snow: 'Neve', storm: 'Temporale',
-        kmh: 'km/h', ms: 'm/s', mph: 'mph', weekPrefix: 'Settimana'
+        kmh: 'km/h', ms: 'm/s', mph: 'mph', weekPrefix: 'Settimana', am: 'AM', pm: 'PM'
     }
+};
+
+const DEFAULT_COUNTRY_BY_LANG = {
+    ar: 'EG', en: 'US', fr: 'FR', es: 'ES', de: 'DE', tr: 'TR', ru: 'RU',
+    pt: 'BR', it: 'IT', zh: 'CN', hi: 'IN', ur: 'PK', ms: 'MY', id: 'ID',
+    fa: 'IR', ps: 'AF', uz: 'UZ', tk: 'TM', ja: 'JP', sw: 'KE',
 };
 
 const ARABIC_CITY_MAP = {
@@ -509,7 +550,7 @@ export default class AdwaitaLockClockExtension extends Extension {
         let raw = 'en-US';
         for (const l of langs) {
             if (l && l !== 'C' && l !== 'POSIX') {
-                const candidate = l.replace('_', '-').split('.')[0];
+                const candidate = l.replace(/_/g, '-').split('.')[0].split('@')[0];
                 if (candidate.includes('-')) {
                     raw = candidate;
                     break;
@@ -517,10 +558,12 @@ export default class AdwaitaLockClockExtension extends Extension {
                 if (raw === 'en-US') raw = candidate;
             }
         }
-        this._rawLocale = raw;
         const parts = raw.split('-');
-        const base = parts[0].toLowerCase();
-        this._systemCountry = (parts[1] || (base === 'ar' ? 'EG' : 'US')).toUpperCase();
+        const rawBase = parts[0].toLowerCase();
+        const isDari = rawBase === 'prs' || (rawBase === 'fa' && (parts[1] || '').toUpperCase() === 'AF');
+        const base = isDari ? 'fa' : rawBase;
+        this._rawLocale = rawBase === 'prs' ? 'fa-AF' : raw;
+        this._systemCountry = (parts[1] || (isDari ? 'AF' : (DEFAULT_COUNTRY_BY_LANG[base] || 'US'))).toUpperCase();
         this._langCode = I18N[base] ? base : 'en';
     }
 
@@ -1661,7 +1704,7 @@ export default class AdwaitaLockClockExtension extends Extension {
         const hh = this._num(String(displayH).padStart(2, '0'));
         const mm = this._num(String(m).padStart(2, '0'));
         const ss = this._num(String(s).padStart(2, '0'));
-        const period = h >= 12 ? (this._langCode === 'ar' ? 'م' : 'PM') : (this._langCode === 'ar' ? 'ص' : 'AM');
+        const period = h >= 12 ? this._t('pm') : this._t('am');
 
         if (style === 'gnome') {
             const mainStr = `${hh}:${mm}`;
@@ -2131,7 +2174,7 @@ export default class AdwaitaLockClockExtension extends Extension {
             'SD', 'LY', 'TN', 'DZ', 'MA', 'MR', 'SO', 'DJ', 'KM', 'TR', 'PK', 'BD', 'ID',
             'MY', 'BN', 'MV', 'SN', 'ML', 'NE', 'NG', 'TD', 'GM', 'GN', 'SL', 'AZ', 'UZ', 'KZ', 'TJ', 'TM'
         ];
-        if (islamicCountries.includes(code) || this._langCode === 'ar' || this._langCode === 'fa' || this._langCode === 'ur') {
+        if (islamicCountries.includes(code) || this._langCode === 'ar' || this._langCode === 'fa' || this._langCode === 'ur' || this._langCode === 'ps') {
             return { type: 'intl', cal: 'islamic-umalqura' };
         }
         return { type: 'isoweek', cal: 'iso8601' };
@@ -2202,7 +2245,7 @@ export default class AdwaitaLockClockExtension extends Extension {
             gregText = `${d} ${m} ${y}`;
         } else {
             try {
-                const rawGreg = new Intl.DateTimeFormat(this._rawLocale, {
+                const rawGreg = new Intl.DateTimeFormat(`${this._rawLocale}-u-ca-gregory-nu-latn`, {
                     timeZone: loc.timeZone || 'Africa/Cairo',
                     day: 'numeric',
                     month: 'long',
@@ -2284,7 +2327,7 @@ export default class AdwaitaLockClockExtension extends Extension {
                     monthYearText = `${monthList[now.getMonth()]} ${this._num(now.getFullYear())}`;
                 } else {
                     try {
-                        monthYearText = this._num(new Intl.DateTimeFormat(this._rawLocale, {
+                        monthYearText = this._num(new Intl.DateTimeFormat(`${this._rawLocale}-u-ca-gregory-nu-latn`, {
                             timeZone: loc.timeZone || 'Africa/Cairo',
                             month: 'long',
                             year: 'numeric',

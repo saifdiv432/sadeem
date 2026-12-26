@@ -540,7 +540,7 @@ class CaptureUI extends St.Widget {
         // Framerate Selector
         const fpsBox = new St.BoxLayout({ orientation: Clutter.Orientation.HORIZONTAL, y_align: Clutter.ActorAlign.CENTER, style: 'margin-bottom: 4px; spacing: 4px;' });
         fpsBox.add_child(new St.Label({ text: I18n.t('setting_framerate'), style: 'color: rgba(255,255,255,0.7); font-size: 11px; min-width: 80px;' }));
-        for (const [fpsVal, label] of [[60, '60 fps'], [30, '30 fps']]) {
+        for (const [fpsVal, label] of [[60, I18n.t('fps_60')], [30, I18n.t('fps_30')]]) {
             const b = new St.Button({
                 label: label,
                 style_class: 'button sadeem-capture-setting-chip',
@@ -739,7 +739,9 @@ class CaptureUI extends St.Widget {
 
     _updateSettingsDisplay() {
         if (this._settingsBtnLabel) {
-            this._settingsBtnLabel.text = `${this._resolution} | ${this._codec.toUpperCase()} | ${this._fps}fps`;
+            const resLabel = this._resolution === 'native' ? I18n.t('res_native') : this._resolution;
+            const fpsLabel = this._fps === 60 ? I18n.t('fps_60') : I18n.t('fps_30');
+            this._settingsBtnLabel.text = `${resLabel} | ${this._codec.toUpperCase()} | ${fpsLabel}`;
         }
         for (const item of this._resButtons)
             this._setActorClassState(item.btn, 'sadeem-capture-setting-chip-active', item.key === this._resolution);
@@ -769,7 +771,7 @@ class CaptureUI extends St.Widget {
                 snapshot.push({
                     win,
                     rect,
-                    title: win.get_title() || win.get_wm_class() || 'Window',
+                    title: win.get_title() || win.get_wm_class() || I18n.t('mode_window'),
                 });
             }
         } catch (_e) {}

@@ -5,6 +5,7 @@ import GObject from 'gi://GObject';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
+import * as I18n from './captureI18n.js';
 
 export const RecordingIndicator = GObject.registerClass(
 class RecordingIndicator extends PanelMenu.Button {
@@ -42,7 +43,7 @@ class RecordingIndicator extends PanelMenu.Button {
             y_align: Clutter.ActorAlign.CENTER,
             style: 'padding: 3px 7px; border-radius: 9999px; background-color: rgba(255, 255, 255, 0.15); margin-right: 2px;',
         });
-        this._camBtn.set_accessible_name('Silent Screenshot (Print)');
+        this._camBtn.set_accessible_name(I18n.t('hint_recording_shortcuts'));
         this._camIcon = new St.Icon({
             icon_name: 'camera-photo-symbolic',
             icon_size: 13,
@@ -72,7 +73,7 @@ class RecordingIndicator extends PanelMenu.Button {
             y_align: Clutter.ActorAlign.CENTER,
             style: 'padding: 3px 6px; border-radius: 9999px; background-color: transparent;',
         });
-        this._stopBtn.set_accessible_name('Stop Recording (Shift+Print)');
+        this._stopBtn.set_accessible_name(I18n.t('btn_stop_record'));
 
         const stopInnerBox = new St.BoxLayout({
             reactive: false,

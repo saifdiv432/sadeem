@@ -28,13 +28,25 @@ const UNINSTALL_LABELS = {
     pt: 'Desinstalar',
     it: 'Disinstalla',
     zh: '卸载',
+    hi: 'अनइंस्टॉल करें',
+    ur: 'ان انسٹال کریں',
+    ms: 'Nyahpasang',
+    id: 'Copot Pemasangan',
+    fa: 'حذف نصب',
+    ps: 'لرې کول',
+    uz: 'Oʻchirish',
+    tk: 'Aýyr',
 };
 
 function getUninstallLabel() {
     try {
         const langs = GLib.get_language_names();
         for (const l of langs) {
-            const code = l.split('.')[0].split('_')[0].toLowerCase();
+            const cleaned = l.split('.')[0].split('@')[0].trim().toLowerCase().replace(/-/g, '_');
+            if (cleaned === 'prs' || cleaned.startsWith('prs_') || cleaned === 'fa_af' || cleaned.startsWith('fa_af_')) {
+                return UNINSTALL_LABELS.fa;
+            }
+            const code = cleaned.split('_')[0];
             if (UNINSTALL_LABELS[code]) {
                 return UNINSTALL_LABELS[code];
             }

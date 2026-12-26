@@ -11,6 +11,11 @@ import PangoCairo from 'gi://PangoCairo';
 import Cairo from 'cairo';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+import {
+    STYLE_CHOICES_I18N,
+    detectPrefsLocale,
+    createTranslator,
+} from './prefsI18n.js';
 
 const NUMERAL_ZERO_CODEPOINTS = {
     latn: 0x0030, arab: 0x0660, arabext: 0x06F0, deva: 0x0966, beng: 0x09E6,
@@ -112,29 +117,29 @@ function resolveSystemAccentId(interfaceSettings) {
     return 'burgundy';
 }
 
-const NUMERAL_OPTIONS = [
-    { id: 'latn',     shortAr: 'إنجليزية (0-9)',   shortEn: 'Western (0-9)',   ar: 'الأرقام الإنجليزية / الغربية (0123456789)',       en: 'Western Arabic / English (0123456789)' },
-    { id: 'arab',     shortAr: 'عربية (٠-٩)',      shortEn: 'Arabic (٠-٩)',    ar: 'الأرقام العربية المشرقية (٠١٢٣٤٥٦٧٨٩)',           en: 'Eastern Arabic-Indic (٠١٢٣٤٥٦٧٨٩)' },
-    { id: 'arabext',  shortAr: 'فارسية (۰-۹)',     shortEn: 'Persian (۰-۹)',   ar: 'الأرقام الفارسية / الأوردية (۰۱۲۳۴۵۶۷۸۹)',        en: 'Persian / Urdu Extended (۰۱۲۳۴۵۶۷۸۹)' },
-    { id: 'deva',     shortAr: 'هندية (०-९)',      shortEn: 'Hindi (०-९)',     ar: 'الأرقام الديفاناغارية / الهندية (०१२३४५६७८९)',     en: 'Devanagari / Hindi (०१२३४५६७८९)' },
-    { id: 'beng',     shortAr: 'بنغالية (০-৯)',    shortEn: 'Bengali (০-৯)',   ar: 'الأرقام البنغالية (০১২৩৪৫৬৭৮৯)',                 en: 'Bengali (০১২৩৪৫৬৭৮৯)' },
-    { id: 'guru',     shortAr: 'بنجابية (੦-੯)',    shortEn: 'Punjabi (੦-੯)',   ar: 'الأرقام الغورموخية / البنجابية (੦੧੨੩੪੫੬੭੮੯)',     en: 'Gurmukhi / Punjabi (੦੧੨੩੪੫੬੭੮੯)' },
-    { id: 'gujr',     shortAr: 'غوجاراتية (૦-૯)',  shortEn: 'Gujarati (૦-૯)',  ar: 'الأرقام الغوجاراتية (૦૧૨૩૪૫૬૭૮૯)',               en: 'Gujarati (૦૧૨૩૪૫૬૭૮૯)' },
-    { id: 'orya',     shortAr: 'أوديا (୦-୯)',      shortEn: 'Odia (୦-୯)',      ar: 'أرقام الأوديا (୦୧୨୩୪୫୬୭୮୯)',                     en: 'Odia (୦୧୨୩୪୫୬୭୮୯)' },
-    { id: 'tamldec',  shortAr: 'تاميلية (௦-௯)',    shortEn: 'Tamil (௦-௯)',     ar: 'الأرقام التاميلية (௦௧௨௩௪௫௬௭௮௯)',                 en: 'Tamil (௦௧௨௩௪௫௬௭௮௯)' },
-    { id: 'telu',     shortAr: 'تيلوغو (౦-౯)',     shortEn: 'Telugu (౦-౯)',    ar: 'أرقام التيلوغو (౦౧౨౩౪౫౬౭౮౯)',                    en: 'Telugu (౦౧౨౩౪౫౬౭౮౯)' },
-    { id: 'knda',     shortAr: 'كانادا (೦-೯)',     shortEn: 'Kannada (೦-೯)',   ar: 'أرقام الكانادا (೦೧೨೩೪೫೬೭೮೯)',                    en: 'Kannada (೦೧೨೩೪೫೬೭೮೯)' },
-    { id: 'mlym',     shortAr: 'مالايالامية',      shortEn: 'Malayalam',       ar: 'أرقام المالايالامية (൦൧൨൩൪൫൬൭൮൯)',               en: 'Malayalam (൦൧൨൩൪൫൬൭൮൯)' },
-    { id: 'thai',     shortAr: 'تايلاندية (๐-๙)',  shortEn: 'Thai (๐-๙)',      ar: 'الأرقام التايلاندية (๐๑๒๓๔๕๖๗๘๙)',                en: 'Thai (๐๑๒๓๔๕๖๗๘๙)' },
-    { id: 'laoo',     shortAr: 'لاوية (໐-໙)',      shortEn: 'Lao (໐-໙)',       ar: 'الأرقام اللاوية (໐໑໒໓໔໕໖໗໘໙)',                   en: 'Lao (໐໑໒໓໔໕໖໗໘໙)' },
-    { id: 'tibt',     shortAr: 'تبتية (༠-༩)',      shortEn: 'Tibetan (༠-༩)',   ar: 'الأرقام التبتية (༠༡༢༣༤༥༦༧༨༩)',                    en: 'Tibetan (༠༡༢༣༤༥༦༧༨༩)' },
-    { id: 'mymr',     shortAr: 'بورمية (၀-၉)',     shortEn: 'Burmese (၀-၉)',   ar: 'أرقام ميانمار / البورمية (၀၁၂၃၄၅၆၇၈၉)',          en: 'Myanmar / Burmese (၀၁၂၃၄၅၆၇၈၉)' },
-    { id: 'khmr',     shortAr: 'خميرية (០-៩)',     shortEn: 'Khmer (០-៩)',     ar: 'الأرقام الخميرية / الكمبودية (០១២៣៤៥៦៧៨៩)',       en: 'Khmer / Cambodian (០១២៣៤៥៦៧៨៩)' },
-    { id: 'hanidec',  shortAr: 'صينية (〇-九)',    shortEn: 'Han (〇-九)',     ar: 'الأرقام الصينية / اليابانية (〇一二三四五六七八九)', en: 'Chinese / Japanese Han (〇一二三四五六七八九)' },
-    { id: 'fullwide', shortAr: 'عريضة (０-９)',    shortEn: 'Fullwidth',       ar: 'أرقام شرق آسيا العريضة (０１２３４５６７８９)',     en: 'Fullwidth East Asian (０１２３４５６７８９)' },
-    { id: 'nkoo',     shortAr: 'نكو (߀-߉)',        shortEn: 'N’Ko (߀-߉)',      ar: 'أرقام نكو الأفريقية (߀߁߂߃߄߅߆߇߈߉)',               en: 'West African N’Ko (߀߁߂߃߄߅߆߇߈߉)' },
-    { id: 'adlm',     shortAr: 'أدلم (𞥐-𞥙)',       shortEn: 'Adlam (𞥐-𞥙)',     ar: 'أرقام أدلم الفولانية الأفريقية (𞥐𞥑𞥒𞥓𞥔𞥕𞥖𞥗𞥘𞥙)',     en: 'West African Adlam (𞥐𞥑𞥒𞥓𞥔𞥕𞥖𞥗𞥘𞥙)' },
-    { id: 'olck',     shortAr: 'أول تشيكي',        shortEn: 'Ol Chiki',        ar: 'أرقام أول تشيكي السانتالية (᱐᱑᱒᱓᱔᱕᱖᱗᱘᱙)',         en: 'Ol Chiki / Santali (᱐᱑᱒᱓᱔᱕᱖᱗᱘᱙)' },
+const NUMERAL_SCRIPT_KEYS = [
+    { id: 'latn', key: 'numLatn' },
+    { id: 'arab', key: 'numArab' },
+    { id: 'arabext', key: 'numArabext' },
+    { id: 'deva', key: 'numDeva' },
+    { id: 'beng', key: 'numBeng' },
+    { id: 'guru', key: 'numGuru' },
+    { id: 'gujr', key: 'numGujr' },
+    { id: 'orya', key: 'numOrya' },
+    { id: 'tamldec', key: 'numTamldec' },
+    { id: 'telu', key: 'numTelu' },
+    { id: 'knda', key: 'numKnda' },
+    { id: 'mlym', key: 'numMlym' },
+    { id: 'thai', key: 'numThai' },
+    { id: 'laoo', key: 'numLaoo' },
+    { id: 'tibt', key: 'numTibt' },
+    { id: 'mymr', key: 'numMymr' },
+    { id: 'khmr', key: 'numKhmr' },
+    { id: 'hanidec', key: 'numHanidec' },
+    { id: 'fullwide', key: 'numFullwide' },
+    { id: 'nkoo', key: 'numNkoo' },
+    { id: 'adlm', key: 'numAdlm' },
+    { id: 'olck', key: 'numOlck' },
 ];
 
 const COUNTRIES_DB = [
@@ -408,86 +413,48 @@ const MONTHS_LEVANT = ['كانون الثاني', 'شباط', 'آذار', 'ني�
 const MONTHS_MAGHREB = ['جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان', 'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const MONTHS_STANDARD = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
-const STYLE_CHOICES_I18N = {
-    ar: {
-        clockStyleTitle: 'نمط الساعة',
-        clockStyleSub: 'اختر الشكل التناظري أو الرقمي أو ساعة سديم الهجينة',
-        clockStyleOptions: {
-            'hybrid': 'ساعة سديم الهجينة',
-            'analog-minimal': 'تناظرية بسيطة (شرطات فقط)',
-            'analog-cardinal': 'تناظرية (الأرقام الأربعة)',
-            'analog-full': 'تناظرية (الأرقام كاملة)',
-            'gnome': 'ساعة جنوم الرقمية',
-            'digital-stacked': 'رقمية عمودية',
-            'digital-thin': 'رقمية نحيفة متباعدة',
-            'digital-pill': 'رقمية داخل كبسولة زجاجية',
-        },
-        weatherStyleTitle: 'نمط عرض الطقس',
-        weatherStyleSub: 'بطاقة تفصيلية أو شريط مضغوط أو كبسولة مصغّرة',
-        weatherStyleOptions: {
-            'detailed': 'تفصيلي (البطاقة الكاملة)',
-            'compact': 'مضغوط (سطر واحد)',
-            'pill': 'كبسولة (أيقونة وحرارة)',
-        },
-        dateStyleTitle: 'نمط عرض التاريخ',
-        dateStyleSub: 'كلاسيكي أو سطر بسيط أو شارة تقويم مصغّرة',
-        dateStyleOptions: {
-            'classic': 'كلاسيكي',
-            'minimal': 'بسيط (سطر واحد)',
-            'badge': 'شارة تقويم مصغّرة',
-        },
-        horizontalPositionTitle: 'الموضع الأفقي على الشاشة',
-        horizontalPositionSub: 'يتكامل مع الموضع الرأسي لتثبيت الساعة والتفاصيل',
-        horizontalPositionOptions: {
-            'center': 'المنتصف',
-            'left': 'اليسار',
-            'right': 'اليمين',
-        },
-    },
-    en: {
-        clockStyleTitle: 'Clock Style',
-        clockStyleSub: 'Choose hybrid, analog, or digital clock appearance',
-        clockStyleOptions: {
-            'hybrid': 'Sadeem Hybrid',
-            'analog-minimal': 'Analog Minimal (Ticks Only)',
-            'analog-cardinal': 'Analog Cardinal (4 Numerals)',
-            'analog-full': 'Analog Full Numerals',
-            'gnome': 'GNOME Digital',
-            'digital-stacked': 'Digital Stacked',
-            'digital-thin': 'Digital Thin Spaced',
-            'digital-pill': 'Digital Glass Pill',
-        },
-        weatherStyleTitle: 'Weather Display Style',
-        weatherStyleSub: 'Full detailed card, compact single bar, or minimal pill',
-        weatherStyleOptions: {
-            'detailed': 'Detailed Card',
-            'compact': 'Compact Bar (One Line)',
-            'pill': 'Pill (Icon & Temp)',
-        },
-        dateStyleTitle: 'Date Display Style',
-        dateStyleSub: 'Classic layout, minimal single line, or mini calendar badge',
-        dateStyleOptions: {
-            'classic': 'Classic',
-            'minimal': 'Minimal (Single Line)',
-            'badge': 'Calendar Badge',
-        },
-        horizontalPositionTitle: 'Horizontal Screen Position',
-        horizontalPositionSub: 'Works together with vertical position',
-        horizontalPositionOptions: {
-            'center': 'Center',
-            'left': 'Left',
-            'right': 'Right',
-        },
-    },
-};
-
 export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
         const interfaceSettings = new Gio.Settings({ schema_id: 'org.gnome.desktop.interface' });
-        const isAr = GLib.get_language_names().some(l => l.startsWith('ar'));
-        const tr = (arStr, enStr) => (isAr ? arStr : enStr);
-        const sPack = isAr ? STYLE_CHOICES_I18N.ar : STYLE_CHOICES_I18N.en;
+        const { lang, rawLocale, isRtl, isAr } = detectPrefsLocale();
+        const t = createTranslator(lang);
+        const sPack = STYLE_CHOICES_I18N[lang] || STYLE_CHOICES_I18N.en;
+
+        let regionDisplayNames = null;
+        try {
+            regionDisplayNames = new Intl.DisplayNames([rawLocale], { type: 'region' });
+        } catch (_e) {}
+
+        const localizeCountryName = c => {
+            if (isAr) return c.ar;
+            if (regionDisplayNames) {
+                try {
+                    const name = regionDisplayNames.of(c.code);
+                    if (name) return `${name} (${c.code})`;
+                } catch (_e) {}
+            }
+            return c.en;
+        };
+
+        const localizeCountryShort = c => {
+            if (isAr) return c.shortAr;
+            if (regionDisplayNames) {
+                try {
+                    const name = regionDisplayNames.of(c.code);
+                    if (name) return `${name} (${c.code})`;
+                } catch (_e) {}
+            }
+            return c.shortEn;
+        };
+
+        const formatPreviewWeekday = (dateObj, style = 'short') => {
+            try {
+                return new Intl.DateTimeFormat(rawLocale, { weekday: style, numberingSystem: 'latn' }).format(dateObj);
+            } catch (_e) {
+                return dateObj.toLocaleDateString('en-US', { weekday: style });
+            }
+        };
 
         window.set_default_size(880, 840);
 
@@ -776,7 +743,7 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
             const hh = num(String(displayH).padStart(2, '0'));
             const mm = num(String(m).padStart(2, '0'));
             const ss = num(String(s).padStart(2, '0'));
-            const period = h >= 12 ? (isAr ? 'م' : 'PM') : (isAr ? 'ص' : 'AM');
+            const period = h >= 12 ? t('pm') : t('am');
 
             const drawHand = (deg, tipLen, baseW, tipW, rgba) => {
                 const rad = (deg - 90) * (Math.PI / 180);
@@ -1107,7 +1074,7 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
                 halign: Gtk.Align.CENTER,
                 valign: Gtk.Align.CENTER,
             });
-            contentAlignBox.set_direction(isAr ? Gtk.TextDirection.RTL : Gtk.TextDirection.LTR);
+            contentAlignBox.set_direction(isRtl ? Gtk.TextDirection.RTL : Gtk.TextDirection.LTR);
             monitorBox.append(contentAlignBox);
 
             const clockArea = new Gtk.DrawingArea({
@@ -1165,7 +1132,7 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
             tempIconRow.append(iconMainWeather);
 
             const lblCityStatus = new Gtk.Label({
-                label: 'القاهرة  ·  صافٍ',
+                label: `${t('previewCityDefault')}  ·  ${t('previewClear')}`,
                 halign: Gtk.Align.START,
                 css_classes: ['adw-live-city-sub'],
             });
@@ -1189,7 +1156,7 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
                 halign: Gtk.Align.END,
             });
             const lblYestText = new Gtk.Label({
-                label: tr('أبرد من الأمس بـ', 'Cooler than yesterday by'),
+                label: t('previewCooler'),
                 css_classes: ['adw-live-yesterday'],
             });
             const lblYestVal = new Gtk.Label({
@@ -1215,10 +1182,10 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
 
             const metricMap = {};
             const metricTitles = {
-                humidity: tr('الرطوبة', 'Humidity'),
-                wind: tr('الرياح', 'Wind'),
-                feels: tr('الشعور', 'Feels Like'),
-                uv: tr('الأشعة UV', 'UV Index'),
+                humidity: t('metricHumidity'),
+                wind: t('metricWindShort'),
+                feels: t('metricFeels'),
+                uv: t('metricUv'),
             };
             for (const key of ['humidity', 'wind', 'feels', 'uv']) {
                 const col = new Gtk.Box({
@@ -1246,7 +1213,7 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
                 let unitLbl = null;
                 if (key === 'wind') {
                     unitLbl = new Gtk.Label({
-                        label: tr('كم/س', 'km/h'),
+                        label: t('unitKmh'),
                         css_classes: ['adw-live-m-unit'],
                     });
                     valRow.append(unitLbl);
@@ -1271,7 +1238,10 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
             weatherSec.append(forecastRow);
 
             const fcList = [];
-            const sampleDays = [tr('الأحد', 'Sun'), tr('الاثنين', 'Mon'), tr('الثلاثاء', 'Tue')];
+            const nowSample = new Date();
+            const sampleDays = [1, 2, 3].map(off =>
+                formatPreviewWeekday(new Date(nowSample.getTime() + off * 86400000), isAr ? 'long' : 'short')
+            );
             for (let i = 0; i < 3; i++) {
                 const pill = new Gtk.Box({
                     orientation: Gtk.Orientation.VERTICAL,
@@ -1311,7 +1281,7 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
             cardBox.append(dateSec);
 
             const lblWeekdaySingle = new Gtk.Label({
-                label: tr('السبت', 'Saturday'),
+                label: formatPreviewWeekday(nowSample, 'long'),
                 halign: Gtk.Align.CENTER,
                 css_classes: ['adw-live-weekday-single'],
             });
@@ -1323,9 +1293,11 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
                 halign: Gtk.Align.CENTER,
             });
             const stripChips = [];
-            const stripNames = isAr
-                ? ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة']
-                : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            const baseSun = new Date(2026, 4, 10, 12, 0, 0); // Sunday
+            const stripOffsets = isRtl ? [6, 0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6];
+            const stripNames = stripOffsets.map(off =>
+                formatPreviewWeekday(new Date(baseSun.getTime() + off * 86400000), isAr ? 'long' : 'short')
+            );
             for (let i = 0; i < 7; i++) {
                 const chip = new Gtk.Label({
                     label: stripNames[i],
@@ -1440,11 +1412,11 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
 
             const windSetting = settings.get_string('wind-unit');
             const effWind = (windSetting === 'auto') ? (['US', 'GB', 'LR', 'MM'].includes(ccActive) ? 'mph' : 'kmh') : windSetting;
-            const windUnitStr = effWind === 'ms' ? tr('م/ث', 'm/s') : (effWind === 'mph' ? tr('ميل/س', 'mph') : tr('كم/س', 'km/h'));
+            const windUnitStr = effWind === 'ms' ? t('unitMs') : (effWind === 'mph' ? t('unitMph') : t('unitKmh'));
 
             const cityStr = settings.get_string('location-mode') === 'manual'
                 ? settings.get_string('manual-city')
-                : tr('القاهرة', 'Cairo');
+                : t('previewCityDefault');
 
             const now = new Date();
             const cc = (settings.get_string('manual-country') || 'EG').toUpperCase();
@@ -1452,18 +1424,30 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
             if (['SY', 'LB', 'JO', 'PS', 'IQ'].includes(cc)) monthList = MONTHS_LEVANT;
             else if (['TN', 'DZ'].includes(cc)) monthList = MONTHS_MAGHREB;
 
-            const weekdayStr = isAr
-                ? ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][now.getDay()]
-                : now.toLocaleDateString('en-US', { weekday: 'long' });
-            const gregStr = isAr
-                ? `${num(now.getDate())} ${monthList[now.getMonth()]} ${num(now.getFullYear())}`
-                : num(now.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' }));
-            const monthYearStr = isAr
-                ? `${monthList[now.getMonth()]} ${num(now.getFullYear())}`
-                : num(now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }));
-            const hijriStr = isAr
-                ? `${num(27)} جمادى الأولى ${num(1448)} هـ`
-                : `${num(27)} Jumada I ${num(1448)} AH`;
+            const weekdayStr = num(formatPreviewWeekday(now, 'long'));
+            let gregStr = '';
+            let monthYearStr = '';
+            if (isAr) {
+                gregStr = `${num(now.getDate())} ${monthList[now.getMonth()]} ${num(now.getFullYear())}`;
+                monthYearStr = `${monthList[now.getMonth()]} ${num(now.getFullYear())}`;
+            } else {
+                try {
+                    gregStr = num(new Intl.DateTimeFormat(`${rawLocale}-u-ca-gregory-nu-latn`, { day: 'numeric', month: 'long', year: 'numeric', numberingSystem: 'latn' }).format(now));
+                    monthYearStr = num(new Intl.DateTimeFormat(`${rawLocale}-u-ca-gregory-nu-latn`, { month: 'long', year: 'numeric', numberingSystem: 'latn' }).format(now));
+                } catch (_e) {
+                    gregStr = num(now.toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' }));
+                    monthYearStr = num(now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }));
+                }
+            }
+            let hijriStr = '';
+            try {
+                const secCal = (lang === 'fa' || lang === 'ps') ? 'persian' : 'islamic-umalqura';
+                hijriStr = num(new Intl.DateTimeFormat(`${rawLocale}-u-ca-${secCal}-nu-latn`, { day: 'numeric', month: 'long', year: 'numeric', numberingSystem: 'latn' }).format(now));
+            } catch (_e) {
+                hijriStr = isAr
+                    ? `${num(27)} جمادى الأولى ${num(1448)} هـ`
+                    : `${num(27)} Jumada I ${num(1448)} AH`;
+            }
 
             let cw = Math.round(236 * scale);
             let ch = Math.round(236 * scale);
@@ -1481,7 +1465,7 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
             else if (!showWeather && dateStyle === 'badge') cardWidth = Math.round(340 * scale);
 
             const outerAlign = hPos === 'left' ? Gtk.Align.START : (hPos === 'right' ? Gtk.Align.END : Gtk.Align.CENTER);
-            const innerAlign = hPos === 'center' ? Gtk.Align.CENTER : (hPos === 'left' ? (isAr ? Gtk.Align.END : Gtk.Align.START) : (isAr ? Gtk.Align.START : Gtk.Align.END));
+            const innerAlign = hPos === 'center' ? Gtk.Align.CENTER : (hPos === 'left' ? (isRtl ? Gtk.Align.END : Gtk.Align.START) : (isRtl ? Gtk.Align.START : Gtk.Align.END));
 
             for (const inst of previewInstances) {
                 inst.contentAlignBox.set_halign(outerAlign);
@@ -1500,7 +1484,7 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
                 inst.cardBox.visible = showRect && (showWeather || showDateSec);
 
                 inst.lblCurrentTemp.label = `\u200E${num(tMain)}°\u200E`;
-                inst.lblCityStatus.label = `${num(cityStr)}  ·  ${tr('صافٍ', 'Clear')}`;
+                inst.lblCityStatus.label = `${num(cityStr)}  ·  ${t('previewClear')}`;
                 inst.lblCityStatus.visible = !isPillWeather;
                 inst.endStack.visible = isDetailedWeather;
 
@@ -1614,7 +1598,7 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
             const getShortLabel = id => {
                 const found = options.find(o => o.id === id);
                 if (!found) return id;
-                return isAr ? (found.shortAr || found.ar) : (found.shortEn || found.en);
+                return found.short || found.label;
             };
 
             const row = new Adw.ActionRow({ title, subtitle, activatable: true });
@@ -1642,7 +1626,7 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
 
                 let searchEntry = null;
                 if (options.length > 5) {
-                    searchEntry = new Gtk.SearchEntry({ placeholder_text: tr('ابحث هنا...', 'Search options...'), hexpand: true });
+                    searchEntry = new Gtk.SearchEntry({ placeholder_text: t('searchOptionsPlaceholder'), hexpand: true });
                     rootBox.append(searchEntry);
                 }
 
@@ -1659,8 +1643,8 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
                     const curId = settings.get_string(key);
 
                     for (const opt of options) {
-                        const fullText = isAr ? opt.ar : opt.en;
-                        if (q && !fullText.toLowerCase().includes(q) && !opt.ar.toLowerCase().includes(q) && !opt.en.toLowerCase().includes(q)) continue;
+                        const fullText = opt.label;
+                        if (q && !fullText.toLowerCase().includes(q) && !String(opt.id).toLowerCase().includes(q)) continue;
                         const itemRow = new Adw.ActionRow({ title: fullText, activatable: true });
                         if (opt.id === curId) {
                             itemRow.add_suffix(new Gtk.Image({ icon_name: 'object-select-symbolic', css_classes: ['accent'] }));
@@ -1724,70 +1708,68 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
         };
 
         // Page 1: Clock & Layout
-        const pageClock = new Adw.PreferencesPage({ title: tr('الساعة والتخطيط', 'Clock & Layout'), icon_name: 'preferences-system-time-symbolic' });
+        const pageClock = new Adw.PreferencesPage({ title: t('pageClock'), icon_name: 'preferences-system-time-symbolic' });
         window.add(pageClock);
-        
 
-        const grpClock = new Adw.PreferencesGroup({ title: tr('إعدادات الساعة', 'Clock Settings') });
+        const grpClock = new Adw.PreferencesGroup({ title: t('grpClock') });
         pageClock.add(grpClock);
-        addSwitch(grpClock, 'show-clock', tr('إظهار الساعة الدائرية', 'Show Analog-Digital Clock'), tr('عند التعطيل تختفي الساعة ويبقى مستطيل الطقس والتاريخ فقط', 'Hide the clock and keep only the info rectangle'));
+        addSwitch(grpClock, 'show-clock', t('showClockTitle'), t('showClockSub'));
         addComboChoiceRow(grpClock, 'clock-style', sPack.clockStyleTitle, sPack.clockStyleSub, sPack.clockStyleOptions);
-        addSwitch(grpClock, 'clock-format-24h', tr('نظام 24 ساعة (الافتراضي)', '24-Hour Dial Format (Default)'), tr('عند التعطيل تتحول الساعة إلى نظام 12 ساعة', 'Turn off to switch to a 12-hour dial'));
-        addSwitch(grpClock, 'show-seconds', tr('إظهار عقرب ورقم الثواني', 'Show Seconds Hand & Digit'), tr('عند التعطيل يظهر عقربا الساعات والدقائق فقط مع توفير استهلاك الطاقة', 'Hide seconds hand and digit for a cleaner look and power saving'));
+        addSwitch(grpClock, 'clock-format-24h', t('clockFormat24Title'), t('clockFormat24Sub'));
+        addSwitch(grpClock, 'show-seconds', t('showSecondsTitle'), t('showSecondsSub'));
 
-        const grpLayout = new Adw.PreferencesGroup({ title: tr('الأبعاد والتموضع', 'Scale & Position') });
+        const grpLayout = new Adw.PreferencesGroup({ title: t('grpLayout') });
         pageClock.add(grpLayout);
-        addIntSpin(grpLayout, 'ui-scale', tr('الحجم الكلي للعناصر (%)', 'Overall UI Scale (%)'), tr('تكبير أو تصغير الساعة والمستطيل والخطوط (75% إلى 135%)', 'Scale clock, card, and typography (75% to 135%)'), 75, 135, 5);
-        addIntSpin(grpLayout, 'vertical-position', tr('الموضع الرأسي على الشاشة (%)', 'Vertical Screen Position (%)'), tr('نسبة الارتفاع الرأسي لنقطة الارتكاز على الشاشة (50% = المنتصف تماماً)', 'Vertical anchor point on screen (50% = exact center)'), 30, 70, 1);
+        addIntSpin(grpLayout, 'ui-scale', t('uiScaleTitle'), t('uiScaleSub'), 75, 135, 5);
+        addIntSpin(grpLayout, 'vertical-position', t('vPosTitle'), t('vPosSub'), 30, 70, 1);
         addComboChoiceRow(grpLayout, 'horizontal-position', sPack.horizontalPositionTitle, sPack.horizontalPositionSub, sPack.horizontalPositionOptions);
 
         // Page 2: Weather & Location
-        const pageWeather = new Adw.PreferencesPage({ title: tr('الطقس والموقع', 'Weather & Location'), icon_name: 'weather-clear-symbolic' });
+        const pageWeather = new Adw.PreferencesPage({ title: t('pageWeather'), icon_name: 'weather-clear-symbolic' });
         window.add(pageWeather);
-        
 
-        const grpWeatherMain = new Adw.PreferencesGroup({ title: tr('عناصر بطاقة الطقس', 'Weather Card Elements') });
+        const grpWeatherMain = new Adw.PreferencesGroup({ title: t('grpWeatherMain') });
         pageWeather.add(grpWeatherMain);
-        addSwitch(grpWeatherMain, 'show-rectangle', tr('إظهار المستطيل السفلي (الطقس والتاريخ)', 'Show Info Rectangle'), tr('عند التعطيل يختفي المستطيل بالكامل وتبقى الساعة وحدها', 'Hide the entire bottom card and keep only the clock'));
-        addSwitch(grpWeatherMain, 'show-weather', tr('إظهار قسم الطقس', 'Show Weather Section'));
+        addSwitch(grpWeatherMain, 'show-rectangle', t('showRectTitle'), t('showRectSub'));
+        addSwitch(grpWeatherMain, 'show-weather', t('showWeatherTitle'));
         addComboChoiceRow(grpWeatherMain, 'weather-style', sPack.weatherStyleTitle, sPack.weatherStyleSub, sPack.weatherStyleOptions);
-        addSwitch(grpWeatherMain, 'show-yesterday', tr('إظهار المقارنة مع درجة حرارة الأمس', 'Show Comparison with Yesterday'));
-        addSwitch(grpWeatherMain, 'show-forecast', tr('إظهار توقعات الأيام الثلاثة القادمة', 'Show 3-Day Forecast Row'));
+        addSwitch(grpWeatherMain, 'show-yesterday', t('showYesterdayTitle'));
+        addSwitch(grpWeatherMain, 'show-forecast', t('showForecastTitle'));
 
-        const grpMetrics = new Adw.PreferencesGroup({ title: tr('المقاييس التفصيلية الأربعة', 'Detailed Weather Metrics') });
+        const grpMetrics = new Adw.PreferencesGroup({ title: t('grpMetrics') });
         pageWeather.add(grpMetrics);
-        addSwitch(grpMetrics, 'show-humidity', tr('الرطوبة (Humidity)', 'Humidity'));
-        addSwitch(grpMetrics, 'show-wind', tr('سرعة الرياح (Wind Speed)', 'Wind Speed'));
-        addSwitch(grpMetrics, 'show-feels-like', tr('الشعور الفعلي (Feels Like)', 'Feels Like'));
-        addSwitch(grpMetrics, 'show-uv', tr('مؤشر الأشعة (UV Index)', 'UV Index'));
+        addSwitch(grpMetrics, 'show-humidity', t('metricHumidity'));
+        addSwitch(grpMetrics, 'show-wind', t('metricWind'));
+        addSwitch(grpMetrics, 'show-feels-like', t('metricFeels'));
+        addSwitch(grpMetrics, 'show-uv', t('metricUv'));
 
-        const grpUnitsLoc = new Adw.PreferencesGroup({ title: tr('وحدات القياس والموقع الجغرافي التفاعلي', 'Units & Interactive Location') });
+        const grpUnitsLoc = new Adw.PreferencesGroup({ title: t('grpUnitsLoc') });
         pageWeather.add(grpUnitsLoc);
 
-        addModalChoiceRow(grpUnitsLoc, 'temp-unit', tr('وحدة قياس درجة الحرارة', 'Temperature Unit'), '', [
-            { id: 'auto',       shortAr: 'تلقائي',         shortEn: 'Auto',            ar: 'تلقائي حسب الدولة (°C / °F)', en: 'Automatic by Country (°C / °F)' },
-            { id: 'celsius',    shortAr: 'مئوية (°C)',     shortEn: 'Celsius (°C)',    ar: 'الدرجة المئوية (°C)',         en: 'Celsius (°C)' },
-            { id: 'fahrenheit', shortAr: 'فهرنهايت (°F)', shortEn: 'Fahrenheit (°F)', ar: 'الفهرنهايت (°F)',             en: 'Fahrenheit (°F)' },
+        addModalChoiceRow(grpUnitsLoc, 'temp-unit', t('tempUnitTitle'), '', [
+            { id: 'auto',       short: t('optTempAutoShort'), label: t('optTempAuto') },
+            { id: 'celsius',    short: t('optTempCShort'),    label: t('optTempC') },
+            { id: 'fahrenheit', short: t('optTempFShort'),    label: t('optTempF') },
         ]);
-        addModalChoiceRow(grpUnitsLoc, 'wind-unit', tr('وحدة سرعة الرياح', 'Wind Speed Unit'), '', [
-            { id: 'auto', shortAr: 'تلقائي', shortEn: 'Auto', ar: 'تلقائي حسب الدولة (كم/س أو ميل/س)', en: 'Automatic by Country (km/h or mph)' },
-            { id: 'kmh',  shortAr: 'كم/س',   shortEn: 'km/h', ar: 'كيلومتر في الساعة (كم/س)',          en: 'Kilometers per hour (km/h)' },
-            { id: 'ms',   shortAr: 'م/ث',    shortEn: 'm/s',  ar: 'متر في الثانية (م/ث)',               en: 'Meters per second (m/s)' },
-            { id: 'mph',  shortAr: 'ميل/س',  shortEn: 'mph',  ar: 'ميل في الساعة (mph)',                en: 'Miles per hour (mph)' },
+        addModalChoiceRow(grpUnitsLoc, 'wind-unit', t('windUnitTitle'), '', [
+            { id: 'auto', short: t('optWindAutoShort'), label: t('optWindAuto') },
+            { id: 'kmh',  short: t('unitKmh'),          label: t('optWindKmh') },
+            { id: 'ms',   short: t('unitMs'),           label: t('optWindMs') },
+            { id: 'mph',  short: t('unitMph'),          label: t('optWindMph') },
         ]);
-        addModalChoiceRow(grpUnitsLoc, 'location-mode', tr('طريقة تحديد الموقع', 'Location Detection Mode'), tr('تُقفل الخانات اليدوية أدناه في الوضع التلقائي وتُفتح عند اختيار الوضع اليدوي', 'Manual fields below are locked unless Manual mode is selected'), [
-            { id: 'auto',   shortAr: 'تلقائي', shortEn: 'Auto',   ar: 'اكتشاف تلقائي عبر الشبكة (Auto IP)', en: 'Automatic Network Detection' },
-            { id: 'manual', shortAr: 'يدوي',   shortEn: 'Manual', ar: 'اختيار يدوي للدولة والمدينة (Manual)', en: 'Manual Country & City Selection' },
+        addModalChoiceRow(grpUnitsLoc, 'location-mode', t('locModeTitle'), t('locModeSub'), [
+            { id: 'auto',   short: t('optLocAutoShort'),   label: t('optLocAuto') },
+            { id: 'manual', short: t('optLocManualShort'), label: t('optLocManual') },
         ]);
 
         const getCountryShort = code => {
             const c = COUNTRIES_DB.find(x => x.code === (code || '').toUpperCase());
-            return c ? (isAr ? c.shortAr : c.shortEn) : code;
+            return c ? localizeCountryShort(c) : code;
         };
 
         const rowCountryPicker = new Adw.ActionRow({
-            title: tr('الدولة', 'Country'),
-            subtitle: tr('عند تغيير الدولة تتغير المدينة تلقائياً إلى عاصمتها', 'Changing country automatically sets its capital city'),
+            title: t('countryTitle'),
+            subtitle: t('countrySub'),
             activatable: true,
         });
         const lblCountryVal = new Gtk.Label({ label: getCountryShort(settings.get_string('manual-country')), css_classes: ['dim-label'], single_line_mode: true });
@@ -1798,8 +1780,8 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
         grpUnitsLoc.add(rowCountryPicker);
 
         const rowCityPicker = new Adw.ActionRow({
-            title: tr('المدينة', 'City'),
-            subtitle: tr('اختر من مدن الدولة أو ابحث بالكتابة عن أي مدينة؛ ويتغير رمز الدولة تلقائياً', 'Pick from country cities or type to search; country updates automatically'),
+            title: t('cityTitle'),
+            subtitle: t('citySub'),
             activatable: true,
         });
         const lblCityVal = new Gtk.Label({ label: settings.get_string('manual-city'), css_classes: ['dim-label'], single_line_mode: true });
@@ -1820,10 +1802,10 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
         };
 
         rowCountryPicker.connect('activated', () => {
-            const dlg = new Gtk.Window({ title: tr('اختر الدولة أو ابحث عنها', 'Search & Select Country'), transient_for: window, modal: true, default_width: 580, default_height: 560 });
+            const dlg = new Gtk.Window({ title: t('dlgCountryTitle'), transient_for: window, modal: true, default_width: 580, default_height: 560 });
             const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 10, margin_top: 14, margin_bottom: 14, margin_start: 16, margin_end: 16 });
             dlg.set_child(box);
-            const searchEntry = new Gtk.SearchEntry({ placeholder_text: tr('اكتب اسم الدولة أو رمزها (مثال: مصر، السعودية، EG)...', 'Type country name or ISO code...'), hexpand: true });
+            const searchEntry = new Gtk.SearchEntry({ placeholder_text: t('dlgCountrySearch'), hexpand: true });
             box.append(searchEntry);
             const scrolled = new Gtk.ScrolledWindow({ vexpand: true, hexpand: true, hscrollbar_policy: Gtk.PolicyType.NEVER });
             box.append(scrolled);
@@ -1836,12 +1818,13 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
                 const query = (q || '').trim().toLowerCase();
                 const curCode = (settings.get_string('manual-country') || 'EG').toUpperCase();
                 for (const c of COUNTRIES_DB) {
-                    if (query && !c.ar.toLowerCase().includes(query) && !c.en.toLowerCase().includes(query) && !c.code.toLowerCase().includes(query)) continue;
+                    const locName = localizeCountryName(c);
+                    if (query && !locName.toLowerCase().includes(query) && !c.ar.toLowerCase().includes(query) && !c.en.toLowerCase().includes(query) && !c.code.toLowerCase().includes(query)) continue;
                     const cap = c.cities[0];
                     const capName = isAr ? cap.ar : cap.en;
                     const item = new Adw.ActionRow({
-                        title: isAr ? c.ar : c.en,
-                        subtitle: tr(`العاصمة الافتراضية: ${capName} (${c.cities.length} مدن مدعومة)`, `Capital: ${capName} (${c.cities.length} supported cities)`),
+                        title: locName,
+                        subtitle: t('countryCapSub', { capital: capName, count: c.cities.length }),
                         activatable: true,
                     });
                     if (c.code === curCode) item.add_suffix(new Gtk.Image({ icon_name: 'object-select-symbolic', css_classes: ['accent'] }));
@@ -1858,10 +1841,10 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
         });
 
         rowCityPicker.connect('activated', () => {
-            const dlg = new Gtk.Window({ title: tr('اختر المدينة أو ابحث بالكتابة', 'Search & Select City'), transient_for: window, modal: true, default_width: 600, default_height: 580 });
+            const dlg = new Gtk.Window({ title: t('dlgCityTitle'), transient_for: window, modal: true, default_width: 600, default_height: 580 });
             const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 10, margin_top: 14, margin_bottom: 14, margin_start: 16, margin_end: 16 });
             dlg.set_child(box);
-            const searchEntry = new Gtk.SearchEntry({ placeholder_text: tr('ابدأ بكتابة اسم أي مدينة (مثال: القاهرة، 6 أكتوبر، مكة، القدس، دبي)...', 'Start typing any city name...'), hexpand: true });
+            const searchEntry = new Gtk.SearchEntry({ placeholder_text: t('dlgCitySearch'), hexpand: true });
             box.append(searchEntry);
             const scrolled = new Gtk.ScrolledWindow({ vexpand: true, hexpand: true, hscrollbar_policy: Gtk.PolicyType.NEVER });
             box.append(scrolled);
@@ -1876,11 +1859,11 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
                 const activeCity = settings.get_string('manual-city');
                 const sortedCities = [...ALL_CITIES_FLAT].sort((a, b) => (a.countryCode === activeCountry ? 0 : 1) - (b.countryCode === activeCountry ? 0 : 1));
                 for (const rec of sortedCities) {
-                    if (query && !rec.ar.toLowerCase().includes(query) && !rec.en.toLowerCase().includes(query) && !rec.countryAr.toLowerCase().includes(query) && !rec.countryEn.toLowerCase().includes(query)) continue;
-                    const cTitle = isAr ? `${rec.ar} (${rec.en})` : `${rec.en} (${rec.ar})`;
-                    const cSub = isAr
-                        ? `${rec.countryAr}  ·  ${rec.isCapital ? 'العاصمة' : 'مدينة مدعومة'}  ·  [${rec.lat.toFixed(2)}, ${rec.lon.toFixed(2)}]`
-                        : `${rec.countryEn}  ·  ${rec.isCapital ? 'Capital' : 'City'}  ·  [${rec.lat.toFixed(2)}, ${rec.lon.toFixed(2)}]`;
+                    const cObj = COUNTRIES_DB.find(x => x.code === rec.countryCode);
+                    const cDisplay = cObj ? localizeCountryName(cObj) : (isAr ? rec.countryAr : rec.countryEn);
+                    if (query && !rec.ar.toLowerCase().includes(query) && !rec.en.toLowerCase().includes(query) && !cDisplay.toLowerCase().includes(query) && !rec.countryAr.toLowerCase().includes(query) && !rec.countryEn.toLowerCase().includes(query)) continue;
+                    const cTitle = isAr ? `${rec.ar} (${rec.en})` : `${rec.en}`;
+                    const cSub = `${cDisplay}  ·  ${rec.isCapital ? t('cityLabelCapital') : t('cityLabelCity')}  ·  [${rec.lat.toFixed(2)}, ${rec.lon.toFixed(2)}]`;
                     const item = new Adw.ActionRow({ title: cTitle, subtitle: cSub, activatable: true });
                     if (rec.ar === activeCity || rec.en === activeCity) item.add_suffix(new Gtk.Image({ icon_name: 'object-select-symbolic', css_classes: ['accent'] }));
                     item.connect('activated', () => { applyCityRecord(rec); dlg.close(); });
@@ -1892,21 +1875,21 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
             dlg.present();
         });
 
-        const entryCityCustom = new Adw.EntryRow({ title: tr('تخصيص اسم العرض للمدينة', 'Custom City Display Name') });
+        const entryCityCustom = new Adw.EntryRow({ title: t('customCityTitle') });
         settings.bind('manual-city', entryCityCustom, 'text', Gio.SettingsBindFlags.DEFAULT);
         grpUnitsLoc.add(entryCityCustom);
 
-        const entryTz = new Adw.EntryRow({ title: tr('المنطقة الزمنية', 'Timezone') });
+        const entryTz = new Adw.EntryRow({ title: t('timezoneTitle') });
         settings.bind('manual-timezone', entryTz, 'text', Gio.SettingsBindFlags.DEFAULT);
         grpUnitsLoc.add(entryTz);
 
         const adjLat = new Gtk.Adjustment({ lower: -90.0, upper: 90.0, step_increment: 0.01, page_increment: 1.0, value: settings.get_double('manual-lat') });
-        const spinLat = new Adw.SpinRow({ title: tr('خط العرض (Latitude)', 'Latitude'), digits: 4, adjustment: adjLat });
+        const spinLat = new Adw.SpinRow({ title: t('latTitle'), digits: 4, adjustment: adjLat });
         settings.bind('manual-lat', adjLat, 'value', Gio.SettingsBindFlags.DEFAULT);
         grpUnitsLoc.add(spinLat);
 
         const adjLon = new Gtk.Adjustment({ lower: -180.0, upper: 180.0, step_increment: 0.01, page_increment: 1.0, value: settings.get_double('manual-lon') });
-        const spinLon = new Adw.SpinRow({ title: tr('خط الطول (Longitude)', 'Longitude'), digits: 4, adjustment: adjLon });
+        const spinLon = new Adw.SpinRow({ title: t('lonTitle'), digits: 4, adjustment: adjLon });
         settings.bind('manual-lon', adjLon, 'value', Gio.SettingsBindFlags.DEFAULT);
         grpUnitsLoc.add(spinLon);
 
@@ -1925,26 +1908,25 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
         settings.connect('changed::manual-city', () => { lblCityVal.label = settings.get_string('manual-city'); });
 
         // Page 3: Date & Calendars
-        const pageDate = new Adw.PreferencesPage({ title: tr('التاريخ والتقاويم', 'Date & Calendars'), icon_name: 'x-office-calendar-symbolic' });
+        const pageDate = new Adw.PreferencesPage({ title: t('pageDate'), icon_name: 'x-office-calendar-symbolic' });
         window.add(pageDate);
-        
 
         const grpDate = new Adw.PreferencesGroup({
-            title: tr('تخصيص يوم الأسبوع والتقاويم', 'Weekday & Calendar Options'),
-            description: tr('يمكنك أيضاً الضغط مطولاً (700ms) على التاريخ في شاشة القفل لإخفاء/إظهار التاريخ المحلي', 'You can also long-press (700ms) the date on the lock screen to toggle the secondary date'),
+            title: t('grpDate'),
+            description: t('grpDateDesc'),
         });
         pageDate.add(grpDate);
 
-        addSwitch(grpDate, 'show-date-section', tr('إظهار قسم التاريخ', 'Show Date Section'));
+        addSwitch(grpDate, 'show-date-section', t('showDateSecTitle'));
         addComboChoiceRow(grpDate, 'date-style', sPack.dateStyleTitle, sPack.dateStyleSub, sPack.dateStyleOptions);
-        addSwitch(grpDate, 'show-weekday', tr('إظهار يوم الأسبوع', 'Show Day of the Week'));
+        addSwitch(grpDate, 'show-weekday', t('showWeekdayTitle'));
 
         const rowWeekdayStyle = addModalChoiceRow(grpDate, 'weekday-style',
-            tr('نمط عرض يوم الأسبوع', 'Weekday Display Style'),
-            tr('اختر بين عرض اليوم منفرداً أو عرض شريط أيام الأسبوع السبعة مع دائرة حول اليوم الحالي', 'Single centered title or 7-day horizontal strip with a circle around today'),
+            t('weekdayStyleTitle'),
+            t('weekdayStyleSub'),
             [
-                { id: 'single', shortAr: 'منفرد',       shortEn: 'Single',      ar: 'اليوم الحالي منفرداً في المنتصف', en: 'Single Centered Weekday' },
-                { id: 'strip',  shortAr: 'شريط أسبوعي', shortEn: '7-Day Strip', ar: 'شريط أفقي لكل أيام الأسبوع مع دائرة حول اليوم الحالي', en: 'Horizontal 7-Day Strip with Highlight Circle' },
+                { id: 'single', short: t('optWdSingleShort'), label: t('optWdSingle') },
+                { id: 'strip',  short: t('optWdStripShort'),  label: t('optWdStrip') },
             ]);
 
         const syncWeekdaySensitivity = () => { rowWeekdayStyle.sensitive = settings.get_boolean('show-weekday'); };
@@ -1952,62 +1934,61 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
         settings.connect('changed::show-weekday', syncWeekdaySensitivity);
 
         addModalChoiceRow(grpDate, 'week-start',
-            tr('أول يوم في شريط الأسبوع', 'First Day of the Week'),
-            tr('يتكيف تلقائياً مع معيار الدولة (السبت للعرب، الأحد لأمريكا، الإثنين لأوروبا) أو يمكنك تحديده يدوياً', 'Auto-adapts to country standard (Sat, Sun, or Mon) or select manually'),
+            t('weekStartTitle'),
+            t('weekStartSub'),
             [
-                { id: 'auto', shortAr: 'تلقائي',  shortEn: 'Auto',     ar: 'تلقائي حسب الدولة والمنطقة', en: 'Automatic by Country/Region' },
-                { id: 'sat',  shortAr: 'السبت',   shortEn: 'Saturday', ar: 'السبت (Saturday)',            en: 'Saturday' },
-                { id: 'sun',  shortAr: 'الأحد',   shortEn: 'Sunday',   ar: 'الأحد (Sunday)',              en: 'Sunday' },
-                { id: 'mon',  shortAr: 'الإثنين', shortEn: 'Monday',   ar: 'الإثنين (Monday - ISO 8601)', en: 'Monday (ISO 8601)' },
+                { id: 'auto', short: t('optWsAutoShort'), label: t('optWsAuto') },
+                { id: 'sat',  short: t('optWsSat'),       label: t('optWsSat') },
+                { id: 'sun',  short: t('optWsSun'),       label: t('optWsSun') },
+                { id: 'mon',  short: t('optWsMonShort'),  label: t('optWsMon') },
             ]);
 
-        addSwitch(grpDate, 'show-gregorian', tr('إظهار التاريخ الميلادي', 'Show Gregorian Date'), tr('يمكنك تعطيله للإبقاء على التاريخ الهجري / المحلي فقط', 'Disable to show only the Hijri / Local date'));
-        addSwitch(grpDate, 'show-secondary-date', tr('إظهار التاريخ الثانوي / المحلي', 'Show Secondary / Regional Date'), tr('يمكنك تعطيله للإبقاء على التاريخ الميلادي فقط', 'Disable to show only the Gregorian date'));
+        addSwitch(grpDate, 'show-gregorian', t('showGregTitle'), t('showGregSub'));
+        addSwitch(grpDate, 'show-secondary-date', t('showSecDateTitle'), t('showSecDateSub'));
 
         addModalChoiceRow(grpDate, 'secondary-calendar-type',
-            tr('نظام التقويم الثانوي', 'Secondary Calendar System'),
-            tr('يتعرف تلقائياً على تقويم الدولة أو يتيح لك اختيار أي تقويم عالمي', 'Auto-detects regional calendar or choose any world calendar'),
+            t('secCalTitle'),
+            t('secCalSub'),
             [
-                { id: 'auto',             shortAr: 'تلقائي',       shortEn: 'Auto',       ar: 'تلقائي حسب الدولة والمنطقة',        en: 'Automatic by Region' },
-                { id: 'islamic-umalqura', shortAr: 'هجري',         shortEn: 'Hijri',      ar: 'التقويم الهجري (أم القرى)',         en: 'Islamic Hijri (Umm al-Qura)' },
-                { id: 'persian',          shortAr: 'فارسي',        shortEn: 'Persian',    ar: 'التقويم الفارسي الشمسي (جلالي)',    en: 'Persian Solar Hijri' },
-                { id: 'chinese',          shortAr: 'صيني',         shortEn: 'Chinese',    ar: 'التقويم القمري الصيني',             en: 'Chinese Lunar Calendar' },
-                { id: 'japanese',         shortAr: 'ياباني',       shortEn: 'Japanese',   ar: 'التقويم الياباني الإمبراطوري',      en: 'Japanese Imperial Calendar' },
-                { id: 'buddhist',         shortAr: 'بوذي',         shortEn: 'Buddhist',   ar: 'التقويم البوذي',                    en: 'Buddhist Calendar' },
-                { id: 'indian',           shortAr: 'هندي',         shortEn: 'Indian',     ar: 'التقويم الوطني الهندي (شاكا)',      en: 'Indian National Calendar' },
-                { id: 'ethiopic',         shortAr: 'إثيوبي',       shortEn: 'Ethiopic',   ar: 'التقويم الإثيوبي / القبطي',         en: 'Ethiopic Calendar' },
-                { id: 'isoweek',          shortAr: 'رقم الأسبوع',  shortEn: 'ISO Week',   ar: 'رقم الأسبوع القياسي في السنة (ISO)', en: 'ISO Week Number (Week XX)' },
+                { id: 'auto',             short: t('optCalAutoShort'),     label: t('optCalAuto') },
+                { id: 'islamic-umalqura', short: t('optCalHijriShort'),    label: t('optCalHijri') },
+                { id: 'persian',          short: t('optCalPersianShort'),  label: t('optCalPersian') },
+                { id: 'chinese',          short: t('optCalChineseShort'),  label: t('optCalChinese') },
+                { id: 'japanese',         short: t('optCalJapaneseShort'), label: t('optCalJapanese') },
+                { id: 'buddhist',         short: t('optCalBuddhistShort'), label: t('optCalBuddhist') },
+                { id: 'indian',           short: t('optCalIndianShort'),   label: t('optCalIndian') },
+                { id: 'ethiopic',         short: t('optCalEthiopicShort'), label: t('optCalEthiopic') },
+                { id: 'isoweek',          short: t('optCalIsoWeekShort'),  label: t('optCalIsoWeek') },
             ]);
 
         // Page 4: Appearance & World Numerals
-        const pageStyle = new Adw.PreferencesPage({ title: tr('المظهر والأرقام', 'Appearance & Numerals'), icon_name: 'applications-graphics-symbolic' });
+        const pageStyle = new Adw.PreferencesPage({ title: t('pageStyle'), icon_name: 'applications-graphics-symbolic' });
         window.add(pageStyle);
-        
 
-        const grpTheme = new Adw.PreferencesGroup({ title: tr('السمة اللونية وألوان النظام', 'System Theme & Accent Colors') });
+        const grpTheme = new Adw.PreferencesGroup({ title: t('grpTheme') });
         pageStyle.add(grpTheme);
 
-        addModalChoiceRow(grpTheme, 'theme-mode', tr('سمة الساعة والمستطيل', 'Surface Theme Mode'), tr('في الوضع الفاتح تتحول البطاقة للأبيض الثلجي والنصوص والعقارب للداكن تلقائياً', 'Light mode uses frosted white surfaces with deep slate text and hands'), [
-            { id: 'system', shortAr: 'تلقائي', shortEn: 'System', ar: 'تلقائي حسب سمة النظام (فاتح / داكن)', en: 'Follow System Style (Light / Dark)' },
-            { id: 'dark',   shortAr: 'داكن',   shortEn: 'Dark',   ar: 'داكن دائماً (الافتراضي لشاشة القفل)',  en: 'Always Dark Frosted Glass' },
-            { id: 'light',  shortAr: 'فاتح',   shortEn: 'Light',  ar: 'فاتح دائماً (زجاج ثلجي فاتح)',         en: 'Always Light Frosted Glass' },
+        addModalChoiceRow(grpTheme, 'theme-mode', t('themeModeTitle'), t('themeModeSub'), [
+            { id: 'system', short: t('optThemeSysShort'),   label: t('optThemeSys') },
+            { id: 'dark',   short: t('optThemeDarkShort'),  label: t('optThemeDark') },
+            { id: 'light',  short: t('optThemeLightShort'), label: t('optThemeLight') },
         ]);
 
-        addSwitch(grpTheme, 'use-system-accent', tr('استخدام لون تمييز النظام تلقائياً (System Accent Color)', 'Follow System Accent Color'), tr('عطّل هذا الخيار لتتمكن من اختيار لون مخصص من القائمة أدناه', 'Disable this switch to unlock the Custom Accent Color picker below'));
+        addSwitch(grpTheme, 'use-system-accent', t('useSysAccentTitle'), t('useSysAccentSub'));
 
-        const rowCustomAccent = addModalChoiceRow(grpTheme, 'custom-accent', tr('لون التمييز المخصص', 'Custom Accent Color'), tr('يلوّن عقرب الثواني، ورقم الثواني، ودائرة اليوم النشط، والتاريخ الهجري', 'Applies custom accent color when system accent is off'), [
-            { id: 'burgundy',  shortAr: 'خمري سديم', shortEn: 'Sadeem Burgundy', ar: 'خمري سديم (Sadeem Burgundy)', en: 'Sadeem Burgundy' },
-            { id: 'blue',      shortAr: 'أزرق جنوم', shortEn: 'Blue',            ar: 'أزرق جنوم (Adwaita Blue)',    en: 'Adwaita Blue' },
-            { id: 'teal',      shortAr: 'فيروزي',    shortEn: 'Teal',            ar: 'تيل / فيروزي (Teal)',         en: 'Teal' },
-            { id: 'turquoise', shortAr: 'تركواز',    shortEn: 'Turquoise',       ar: 'تركواز داكن (Turquoise)',     en: 'Dark Turquoise' },
-            { id: 'silver',    shortAr: 'فضي',       shortEn: 'Silver',          ar: 'فضي نقي (Silver)',            en: 'Pure Silver' },
-            { id: 'green',     shortAr: 'أخضر',      shortEn: 'Green',           ar: 'أخضر (Green)',                en: 'Green' },
-            { id: 'yellow',    shortAr: 'ذهبي',      shortEn: 'Yellow',          ar: 'أصفر ذهبي (Yellow)',          en: 'Yellow / Gold' },
-            { id: 'orange',    shortAr: 'برتقالي',   shortEn: 'Orange',          ar: 'برتقالي (Orange)',            en: 'Orange' },
-            { id: 'red',       shortAr: 'أحمر',      shortEn: 'Red',             ar: 'أحمر (Red)',                  en: 'Red' },
-            { id: 'pink',      shortAr: 'وردي',      shortEn: 'Pink',            ar: 'وردي (Pink)',                 en: 'Pink' },
-            { id: 'purple',    shortAr: 'أرجواني',   shortEn: 'Purple',          ar: 'أرجواني (Purple)',            en: 'Purple' },
-            { id: 'slate',     shortAr: 'صخري',      shortEn: 'Slate',           ar: 'رمادي صخري (Slate)',          en: 'Slate' },
+        const rowCustomAccent = addModalChoiceRow(grpTheme, 'custom-accent', t('customAccentTitle'), t('customAccentSub'), [
+            { id: 'burgundy',  short: t('accBurgundy'),  label: t('accBurgundy') },
+            { id: 'blue',      short: t('accBlue'),      label: t('accBlue') },
+            { id: 'teal',      short: t('accTeal'),      label: t('accTeal') },
+            { id: 'turquoise', short: t('accTurquoise'), label: t('accTurquoise') },
+            { id: 'silver',    short: t('accSilver'),    label: t('accSilver') },
+            { id: 'green',     short: t('accGreen'),     label: t('accGreen') },
+            { id: 'yellow',    short: t('accYellow'),    label: t('accYellow') },
+            { id: 'orange',    short: t('accOrange'),    label: t('accOrange') },
+            { id: 'red',       short: t('accRed'),       label: t('accRed') },
+            { id: 'pink',      short: t('accPink'),      label: t('accPink') },
+            { id: 'purple',    short: t('accPurple'),    label: t('accPurple') },
+            { id: 'slate',     short: t('accSlate'),     label: t('accSlate') },
         ]);
 
         const syncAccentRowState = () => {
@@ -2028,11 +2009,16 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
             });
         } catch (e) {}
 
-        addIntSpin(grpTheme, 'card-opacity', tr('شفافية خلفية الساعة والمستطيل (%)', 'Surface Opacity (%)'), tr('اجعلها 0% لإخفاء الخلفية الزجاجية تماماً وترك العقارب والنصوص عائمة', 'Set to 0% for completely transparent floating clock and text'), 0, 100, 5);
+        addIntSpin(grpTheme, 'card-opacity', t('cardOpacityTitle'), t('cardOpacitySub'), 0, 100, 5);
 
-        const grpNumerals = new Adw.PreferencesGroup({ title: tr('نظام الأرقام العالمي (22 نظام أرقام)', 'World Numeral Systems (22 Scripts)') });
+        const grpNumerals = new Adw.PreferencesGroup({ title: t('grpNumerals') });
         pageStyle.add(grpNumerals);
-        addModalChoiceRow(grpNumerals, 'numeral-system', tr('شكل الأرقام', 'Numeral System Script'), tr('الأرقام الإنجليزية (0-9) هي الافتراضية، مع دعم الأرقام العربية والآسيوية والأفريقية', 'Western (0-9) is default; supports Arabic, Persian, Indic, Asian, and African numerals'), NUMERAL_OPTIONS);
+        const localizedNumeralOptions = NUMERAL_SCRIPT_KEYS.map(({ id, key }) => ({
+            id,
+            short: t(key),
+            label: `${t(key)}  ·  ${formatNumerals('0123456789', id)}`,
+        }));
+        addModalChoiceRow(grpNumerals, 'numeral-system', t('numeralSysTitle'), t('numeralSysSub'), localizedNumeralOptions);
 
         // Pin the Live Preview permanently at the top of the window above the scrollable pages
         const viewStack = new Adw.ViewStack();
@@ -2052,7 +2038,7 @@ export default class AdwaitaLockClockPreferences extends ExtensionPreferences {
         const headerBar = new Adw.HeaderBar();
         const switcherTitle = new Adw.ViewSwitcherTitle({
             stack: viewStack,
-            title: tr('إعدادات ساعة وطقس شاشة القفل', 'Lockscreen Clock & Weather'),
+            title: t('windowTitle'),
         });
         headerBar.set_title_widget(switcherTitle);
 

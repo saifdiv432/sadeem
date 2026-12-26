@@ -18,6 +18,10 @@ const SCREENSHOT_LABELS = {
     ur: 'اسکرین شاٹ لیں',
     ms: 'Ambil Tangkap Skrin',
     id: 'Ambil Tangkapan Layar',
+    fa: 'گرفتن تصویر صفحه',
+    ps: 'سکرین شاټ واخلئ',
+    uz: 'Skrinshot olish',
+    tk: 'Ekran suratyny al',
 };
 
 const MATCH_TOKENS = [
@@ -35,6 +39,12 @@ const MATCH_TOKENS = [
     'اسکرین شاٹ',
     'tangkap',
     'tangkapan',
+    'تصویر صفحه',
+    'اسکرین‌شات',
+    'اسکرین شات',
+    'سکرین شاټ',
+    'skrinshot',
+    'ekran suraty',
 ];
 
 function getSystemLanguage() {
@@ -43,13 +53,19 @@ function getSystemLanguage() {
         const val = GLib.getenv(key);
         if (val) {
             foundAny = true;
-            const code = val.split(':')[0].split('.')[0].split('_')[0].split('@')[0].toLowerCase();
-            if (code in SCREENSHOT_LABELS) {
-                return code;
+            for (const part of val.split(':')) {
+                const cleaned = part.split('.')[0].split('@')[0].trim().toLowerCase().replace(/-/g, '_');
+                if (cleaned === 'prs' || cleaned.startsWith('prs_') || cleaned === 'fa_af' || cleaned.startsWith('fa_af_')) {
+                    return 'fa';
+                }
+                const code = cleaned.split('_')[0];
+                if (code in SCREENSHOT_LABELS) {
+                    return code;
+                }
             }
         }
     }
-    return foundAny ? 'en' : 'ar';
+    return foundAny ? 'en' : 'en';
 }
 
 export class WindowMenuHelper {
@@ -87,7 +103,7 @@ export class WindowMenuHelper {
         if (!menu || !window) return;
 
         const lang = getSystemLanguage();
-        const localizedLabel = SCREENSHOT_LABELS[lang] || SCREENSHOT_LABELS.ar;
+        const localizedLabel = SCREENSHOT_LABELS[lang] || SCREENSHOT_LABELS.en;
         const winId = window.get_id ? window.get_id() : window.get_stable_sequence();
 
         // Find GNOME Shell's built-in "Take Screenshot" menu item so we can replace it completely.
