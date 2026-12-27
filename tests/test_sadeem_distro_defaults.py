@@ -301,6 +301,67 @@ class TestPhase1AuditSadeemRepoFixes(unittest.TestCase):
         self.assertIn("_windowCaptureTimerId", capture_helper)
         self.assertIn("GLib.source_remove(this._windowCaptureTimerId)", capture_helper)
 
+    def test_capture_ui_selection_move_resize_gnome51_safe(self):
+        capture_ui = self._repo_path(
+            "files/system/usr/share/gnome-shell/extensions/sadeem-desktop-helper@sadeem.os/captureUI.js"
+        ).read_text(encoding="utf-8")
+
+        # Clutter.Event.get_click_count() was removed in GNOME 51 and previously broke moving selections
+        self.assertNotIn("get_click_count", capture_ui)
+        self.assertIn("_hitTestSelection(", capture_ui)
+        self.assertIn("_lastSelectionClick", capture_ui)
+        self.assertIn("Clutter.CursorType.GRABBING", capture_ui)
+        self.assertIn("Clutter.CursorType.MOVE", capture_ui)
+        self.assertIn("Clutter.CursorType.NS_RESIZE", capture_ui)
+        self.assertIn("Clutter.CursorType.EW_RESIZE", capture_ui)
+        for handle in ("'TL'", "'TR'", "'BL'", "'BR'", "'N'", "'S'", "'W'", "'E'"):
+            self.assertIn(handle, capture_ui)
+        self.assertIn("Clutter.KEY_Left", capture_ui)
+        self.assertIn("Clutter.KEY_Right", capture_ui)
+        self.assertIn("Clutter.KEY_Up", capture_ui)
+        self.assertIn("Clutter.KEY_Down", capture_ui)
+
+        # Verify valid JS module syntax and execute _hitTestSelection behavior via GJS
+        import json
+        import tempfile
+
+        hit_start = capture_ui.index("_hitTestSelection(x, y) {")
+        hit_end = capture_ui.index("\n    _updateSelectionHoverCursor(", hit_start)
+        hit_method = capture_ui[hit_start:hit_end]
+        harness = (
+            "const Clutter = { CursorType: {\n"
+            "  NWSE_RESIZE: 'NWSE', NESW_RESIZE: 'NESW',\n"
+            "  NS_RESIZE: 'NS', EW_RESIZE: 'EW', MOVE: 'MOVE'\n"
+            "} };\n"
+            "class Harness {\n"
+            "  constructor(rect) { this._selectionRect = rect; }\n"
+            f"  {hit_method}\n"
+            "}\n"
+            "const h = new Harness({ x: 100, y: 100, width: 200, height: 150 });\n"
+            "const small = new Harness({ x: 50, y: 50, width: 24, height: 24 });\n"
+            "print(JSON.stringify({\n"
+            "  center: h._hitTestSelection(200, 175),\n"
+            "  tl: h._hitTestSelection(102, 102),\n"
+            "  br: h._hitTestSelection(298, 248),\n"
+            "  north: h._hitTestSelection(200, 101),\n"
+            "  east: h._hitTestSelection(299, 175),\n"
+            "  outside: h._hitTestSelection(50, 50),\n"
+            "  smallCenter: small._hitTestSelection(62, 62),\n"
+            "}));\n"
+        )
+        with tempfile.NamedTemporaryFile("w", suffix=".mjs", encoding="utf-8") as tmp:
+            tmp.write(harness)
+            tmp.flush()
+            res = subprocess.run(["gjs", "-m", tmp.name], capture_output=True, text=True, check=True)
+        out = json.loads(res.stdout)
+        self.assertEqual(out["center"], {"type": "move", "handle": None, "cursor": "MOVE"})
+        self.assertEqual(out["tl"], {"type": "resize", "handle": "TL", "cursor": "NWSE"})
+        self.assertEqual(out["br"], {"type": "resize", "handle": "BR", "cursor": "NWSE"})
+        self.assertEqual(out["north"], {"type": "resize", "handle": "N", "cursor": "NS"})
+        self.assertEqual(out["east"], {"type": "resize", "handle": "E", "cursor": "EW"})
+        self.assertIsNone(out["outside"])
+        self.assertEqual(out["smallCenter"], {"type": "move", "handle": None, "cursor": "MOVE"})
+
 
 class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
     def _repo_path(self, rel: str):

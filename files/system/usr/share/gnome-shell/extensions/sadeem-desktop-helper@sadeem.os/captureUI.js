@@ -53,6 +53,7 @@ class CaptureUI extends St.Widget {
         // Selection & Interaction
         this._selectionRect = { x: 0, y: 0, width: 0, height: 0 };
         this._dragState = null;
+        this._lastSelectionClick = null;
         this._hoveredWindow = null;
         this._hoveredMonitor = null;
         this._lastScreenHighlightMon = null;
@@ -628,6 +629,7 @@ class CaptureUI extends St.Widget {
         if (this._isSessionLocked() && mode === 'window')
             mode = 'selection';
         this._mode = mode;
+        this._lastSelectionClick = null;
         this._setActorClassState(this._modeBtnSelection, 'sadeem-capture-mode-btn-active', mode === 'selection');
         this._setActorClassState(this._modeBtnScreen, 'sadeem-capture-mode-btn-active', mode === 'screen');
         this._setActorClassState(this._modeBtnWindow, 'sadeem-capture-mode-btn-active', mode === 'window');
@@ -888,6 +890,7 @@ class CaptureUI extends St.Widget {
         this.visible = false;
         this._isOpen = false;
         this._dragState = null;
+        this._lastSelectionClick = null;
         this._hoveredWindow = null;
         this._lastScreenHighlightMon = null;
         this._frozenWindows = [];
@@ -1084,6 +1087,57 @@ class CaptureUI extends St.Widget {
 
     // --- Pointer & Keyboard Handling ---
 
+    _hitTestSelection(x, y) {
+        const r = this._selectionRect;
+        if (!r || r.width <= 5 || r.height <= 5)
+            return null;
+
+        // Clamp corner handle hit radius so even compact selections keep a grabbable interior
+        const cornerR = Math.min(16, Math.max(8, Math.floor(Math.min(r.width, r.height) / 3)));
+        if (Math.hypot(x - r.x, y - r.y) <= cornerR)
+            return { type: 'resize', handle: 'TL', cursor: Clutter.CursorType.NWSE_RESIZE };
+        if (Math.hypot(x - (r.x + r.width), y - r.y) <= cornerR)
+            return { type: 'resize', handle: 'TR', cursor: Clutter.CursorType.NESW_RESIZE };
+        if (Math.hypot(x - r.x, y - (r.y + r.height)) <= cornerR)
+            return { type: 'resize', handle: 'BL', cursor: Clutter.CursorType.NESW_RESIZE };
+        if (Math.hypot(x - (r.x + r.width), y - (r.y + r.height)) <= cornerR)
+            return { type: 'resize', handle: 'BR', cursor: Clutter.CursorType.NWSE_RESIZE };
+
+        // Edge resize zones (only when large enough so grabbing the interior remains effortless)
+        const edgeMargin = 8;
+        if (r.height >= 36 && x >= r.x && x <= r.x + r.width) {
+            if (Math.abs(y - r.y) <= edgeMargin)
+                return { type: 'resize', handle: 'N', cursor: Clutter.CursorType.NS_RESIZE };
+            if (Math.abs(y - (r.y + r.height)) <= edgeMargin)
+                return { type: 'resize', handle: 'S', cursor: Clutter.CursorType.NS_RESIZE };
+        }
+        if (r.width >= 36 && y >= r.y && y <= r.y + r.height) {
+            if (Math.abs(x - r.x) <= edgeMargin)
+                return { type: 'resize', handle: 'W', cursor: Clutter.CursorType.EW_RESIZE };
+            if (Math.abs(x - (r.x + r.width)) <= edgeMargin)
+                return { type: 'resize', handle: 'E', cursor: Clutter.CursorType.EW_RESIZE };
+        }
+
+        // Inside selection rectangle -> grab & move
+        if (x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height)
+            return { type: 'move', handle: null, cursor: Clutter.CursorType.MOVE };
+
+        return null;
+    }
+
+    _updateSelectionHoverCursor(x, y) {
+        if (this._isPointInsideActor(this._controlCard, x, y) || this._isPointInsideActor(this._topPill, x, y)) {
+            this._setCursorType(Clutter.CursorType.DEFAULT);
+            return;
+        }
+        if (this._mode === 'selection') {
+            const hit = this._hitTestSelection(x, y);
+            this._setCursorType(hit ? hit.cursor : Clutter.CursorType.CROSSHAIR);
+        } else if (this._mode === 'screen' || this._mode === 'window') {
+            this._setCursorType(Clutter.CursorType.POINTER);
+        }
+    }
+
     _onKeyPress(event) {
         try {
             const sym = event.get_key_symbol();
@@ -1120,6 +1174,24 @@ class CaptureUI extends St.Widget {
                 this._toggleHalo();
                 return Clutter.EVENT_STOP;
             }
+            if (this._mode === 'selection' && this._selectionRect.width > 5 && this._selectionRect.height > 5) {
+                const step = (typeof event.has_shift_modifier === 'function' && event.has_shift_modifier()) ? 10 : 1;
+                let dx = 0;
+                let dy = 0;
+                if (sym === Clutter.KEY_Left) dx = -step;
+                else if (sym === Clutter.KEY_Right) dx = step;
+                else if (sym === Clutter.KEY_Up) dy = -step;
+                else if (sym === Clutter.KEY_Down) dy = step;
+                if (dx !== 0 || dy !== 0) {
+                    const r = this._selectionRect;
+                    const monitor = this._findMonitorAt(r.x + r.width / 2, r.y + r.height / 2) || Main.layoutManager.primaryMonitor;
+                    const newX = Math.round(Math.max(monitor.x, Math.min(monitor.x + monitor.width - r.width, r.x + dx)));
+                    const newY = Math.round(Math.max(monitor.y, Math.min(monitor.y + monitor.height - r.height, r.y + dy)));
+                    this._selectionRect = { x: newX, y: newY, width: r.width, height: r.height };
+                    this._updateDimming();
+                    return Clutter.EVENT_STOP;
+                }
+            }
         } catch (err) {
             console.error('[CaptureUI] Key press handling error: ' + err);
         }
@@ -1132,6 +1204,11 @@ class CaptureUI extends St.Widget {
         // If clicking inside control card or top pill, do not interfere
         if (this._isPointInsideActor(this._controlCard, x, y) || this._isPointInsideActor(this._topPill, x, y)) {
             return Clutter.EVENT_PROPAGATE;
+        }
+
+        const button = typeof event.get_button === 'function' ? event.get_button() : Clutter.BUTTON_PRIMARY;
+        if (button && button !== Clutter.BUTTON_PRIMARY) {
+            return Clutter.EVENT_STOP;
         }
 
         if (this._mode === 'screen') {
@@ -1148,47 +1225,50 @@ class CaptureUI extends St.Widget {
 
         // Selection mode interaction
         if (this._mode === 'selection') {
-            const r = this._selectionRect;
-            const hw = 16;
+            const hit = this._hitTestSelection(x, y);
 
-            // Check corner resize handles
-            if (r.width > 5 && r.height > 5) {
-                if (Math.hypot(x - r.x, y - r.y) <= hw) {
-                    this._dragState = { type: 'resize', handle: 'TL', startX: x, startY: y, initialRect: { ...r } };
-                    this._setDragVisualState(true);
-                    return Clutter.EVENT_STOP;
-                }
-                if (Math.hypot(x - (r.x + r.width), y - r.y) <= hw) {
-                    this._dragState = { type: 'resize', handle: 'TR', startX: x, startY: y, initialRect: { ...r } };
-                    this._setDragVisualState(true);
-                    return Clutter.EVENT_STOP;
-                }
-                if (Math.hypot(x - r.x, y - (r.y + r.height)) <= hw) {
-                    this._dragState = { type: 'resize', handle: 'BL', startX: x, startY: y, initialRect: { ...r } };
-                    this._setDragVisualState(true);
-                    return Clutter.EVENT_STOP;
-                }
-                if (Math.hypot(x - (r.x + r.width), y - (r.y + r.height)) <= hw) {
-                    this._dragState = { type: 'resize', handle: 'BR', startX: x, startY: y, initialRect: { ...r } };
-                    this._setDragVisualState(true);
-                    return Clutter.EVENT_STOP;
-                }
-
-                // Check inside rectangle for move or double click
-                if (x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height) {
-                    if (event.get_click_count() === 2) {
-                        this._triggerCapture();
-                        return Clutter.EVENT_STOP;
-                    }
-                    this._dragState = { type: 'move', startX: x, startY: y, initialRect: { ...r } };
-                    this._setDragVisualState(true);
-                    return Clutter.EVENT_STOP;
-                }
+            if (hit && hit.type === 'resize') {
+                this._lastSelectionClick = null;
+                this._dragState = {
+                    type: 'resize',
+                    handle: hit.handle,
+                    startX: x,
+                    startY: y,
+                    initialRect: { ...this._selectionRect },
+                    moved: false,
+                };
+                this._setCursorType(hit.cursor);
+                this._setDragVisualState(true);
+                return Clutter.EVENT_STOP;
             }
 
-            // Start new selection drag
-            this._dragState = { type: 'draw', startX: x, startY: y };
+            if (hit && hit.type === 'move') {
+                // Track double-click manually (Clutter 51 no longer exposes click counts on button events)
+                const nowMs = Math.floor(GLib.get_monotonic_time() / 1000);
+                const prev = this._lastSelectionClick;
+                if (prev && (nowMs - prev.timeMs) <= 350 && Math.hypot(x - prev.x, y - prev.y) <= 8) {
+                    this._lastSelectionClick = null;
+                    this._triggerCapture();
+                    return Clutter.EVENT_STOP;
+                }
+                this._lastSelectionClick = { timeMs: nowMs, x, y };
+                this._dragState = {
+                    type: 'move',
+                    startX: x,
+                    startY: y,
+                    initialRect: { ...this._selectionRect },
+                    moved: false,
+                };
+                this._setCursorType(Clutter.CursorType.GRABBING);
+                this._setDragVisualState(true);
+                return Clutter.EVENT_STOP;
+            }
+
+            // Start new selection drag outside existing box
+            this._lastSelectionClick = null;
+            this._dragState = { type: 'draw', startX: x, startY: y, moved: false };
             this._selectionRect = { x, y, width: 0, height: 0 };
+            this._setCursorType(Clutter.CursorType.CROSSHAIR);
             this._setDragVisualState(true);
             this._updateDimming();
             return Clutter.EVENT_STOP;
@@ -1201,27 +1281,8 @@ class CaptureUI extends St.Widget {
         const [x, y] = event.get_coords();
         const overControls = this._isPointInsideActor(this._controlCard, x, y) || this._isPointInsideActor(this._topPill, x, y);
 
-        // Control card / top pill hover cursor (cached via _lastCursorType)
-        if (overControls) {
-            this._setCursorType(Clutter.CursorType.DEFAULT);
-        } else if (this._mode === 'selection' && !this._dragState) {
-            const r = this._selectionRect;
-            const hw = 16;
-            if (r.width > 5 && r.height > 5) {
-                if (Math.hypot(x - r.x, y - r.y) <= hw || Math.hypot(x - (r.x + r.width), y - (r.y + r.height)) <= hw) {
-                    this._setCursorType(Clutter.CursorType.NWSE_RESIZE);
-                } else if (Math.hypot(x - (r.x + r.width), y - r.y) <= hw || Math.hypot(x - r.x, y - (r.y + r.height)) <= hw) {
-                    this._setCursorType(Clutter.CursorType.NESW_RESIZE);
-                } else if (x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height) {
-                    this._setCursorType(Clutter.CursorType.MOVE);
-                } else {
-                    this._setCursorType(Clutter.CursorType.CROSSHAIR);
-                }
-            } else {
-                this._setCursorType(Clutter.CursorType.CROSSHAIR);
-            }
-        } else if (this._mode === 'screen' || this._mode === 'window') {
-            this._setCursorType(Clutter.CursorType.POINTER);
+        if (!this._dragState) {
+            this._updateSelectionHoverCursor(x, y);
         }
 
         if (this._mode === 'screen') {
@@ -1243,6 +1304,10 @@ class CaptureUI extends St.Widget {
 
         if (this._mode === 'selection' && this._dragState) {
             const ds = this._dragState;
+            if (!ds.moved && Math.hypot(x - ds.startX, y - ds.startY) > 4) {
+                ds.moved = true;
+                this._lastSelectionClick = null;
+            }
             const monitor = this._findMonitorAt(ds.startX, ds.startY) || Main.layoutManager.primaryMonitor;
 
             if (ds.type === 'draw') {
@@ -1252,8 +1317,8 @@ class CaptureUI extends St.Widget {
             } else if (ds.type === 'move') {
                 const dx = x - ds.startX;
                 const dy = y - ds.startY;
-                const newX = Math.max(monitor.x, Math.min(monitor.x + monitor.width - ds.initialRect.width, ds.initialRect.x + dx));
-                const newY = Math.max(monitor.y, Math.min(monitor.y + monitor.height - ds.initialRect.height, ds.initialRect.y + dy));
+                const newX = Math.round(Math.max(monitor.x, Math.min(monitor.x + monitor.width - ds.initialRect.width, ds.initialRect.x + dx)));
+                const newY = Math.round(Math.max(monitor.y, Math.min(monitor.y + monitor.height - ds.initialRect.height, ds.initialRect.y + dy)));
                 this._selectionRect = { x: newX, y: newY, width: ds.initialRect.width, height: ds.initialRect.height };
                 this._updateDimming();
             } else if (ds.type === 'resize') {
@@ -1266,6 +1331,10 @@ class CaptureUI extends St.Widget {
                 else if (ds.handle === 'TR') { x2 = x; y1 = y; }
                 else if (ds.handle === 'BL') { x1 = x; y2 = y; }
                 else if (ds.handle === 'BR') { x2 = x; y2 = y; }
+                else if (ds.handle === 'N') { y1 = y; }
+                else if (ds.handle === 'S') { y2 = y; }
+                else if (ds.handle === 'W') { x1 = x; }
+                else if (ds.handle === 'E') { x2 = x; }
 
                 this._selectionRect = this._normalizeRect(x1, y1, x2, y2, monitor);
                 this._updateDimming();
@@ -1281,9 +1350,14 @@ class CaptureUI extends St.Widget {
             this._dragState = null;
             this._setDragVisualState(false);
             if (this._selectionRect.width < 5 || this._selectionRect.height < 5) {
+                this._selectionRect = { x: 0, y: 0, width: 0, height: 0 };
                 this._selectionBox.visible = false;
-                this._clearDimming();
+                this._updateDimming();
             }
+            try {
+                const [x, y] = event.get_coords();
+                this._updateSelectionHoverCursor(x, y);
+            } catch (_e) {}
             return Clutter.EVENT_STOP;
         }
         return Clutter.EVENT_PROPAGATE;
