@@ -1313,9 +1313,11 @@ class CaptureUI extends St.Widget {
     }
 
     _getScreenshotsDir() {
+        try {
+            GLib.reload_user_special_dirs_cache?.();
+        } catch (_e) {}
         const picturesDir = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) || `${GLib.get_home_dir()}/Pictures`;
-        const folderName = I18n.t('folder_screenshots') || 'Screenshots';
-        const screenshotsDir = `${picturesDir}/${folderName}`;
+        const screenshotsDir = `${picturesDir}/Screenshots`;
         GLib.mkdir_with_parents(screenshotsDir, 0o755);
         return screenshotsDir;
     }

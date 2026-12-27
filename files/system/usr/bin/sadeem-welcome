@@ -3474,7 +3474,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
         root.append(bar_row)
 
         grp = Adw.PreferencesGroup()
-        self.bar_pos_row = Adw.ActionRow(title=t("bar_pos_title"), subtitle=t("bar_pos_desc"))
+        self.bar_pos_row = Adw.ActionRow(title=t("bar_pos_title"), subtitle=t("bar_pos_desc"), use_markup=False)
         seg = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
         seg.add_css_class("sadeem-segmented-bar")
         seg.set_valign(Gtk.Align.CENTER)
@@ -3487,7 +3487,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
         self.bar_pos_row.add_suffix(seg)
         grp.add(self.bar_pos_row)
 
-        self.bar_float_row = Adw.SwitchRow(title=t("bar_float_title"), subtitle=t("bar_float_desc"))
+        self.bar_float_row = Adw.SwitchRow(title=t("bar_float_title"), subtitle=t("bar_float_desc"), use_markup=False)
         self.bar_float_row.connect("notify::active", self._on_bar_floating_changed)
         grp.add(self.bar_float_row)
         root.append(grp)
@@ -3562,7 +3562,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
         root.append(theme_row)
 
         grp = Adw.PreferencesGroup()
-        self.accent_row = Adw.ActionRow(title=t("accent_title"), subtitle="")
+        self.accent_row = Adw.ActionRow(title=t("accent_title"), subtitle="", use_markup=False)
         swatches = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         swatches.set_valign(Gtk.Align.CENTER)
         for i, (hx, name_key) in enumerate(ACCENT_PRESETS):
@@ -3726,7 +3726,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
         ]
 
         for ic_name, title, desc, btn_lbl, action in items:
-            row = Adw.ActionRow(title=title, subtitle=desc)
+            row = Adw.ActionRow(title=title, subtitle=desc, use_markup=False)
             ic = Gtk.Image.new_from_icon_name(ic_name)
             ic.set_pixel_size(26)
             row.add_prefix(ic)
@@ -3886,7 +3886,7 @@ class WelcomeWindow(Adw.ApplicationWindow):
         grp_win = Adw.PreferencesGroup()
         win_fids = ["com.usebottles.bottles", "net.davidotek.pupgui2"]
         win_installed = all(f in self.installed_flatpaks for f in win_fids)
-        win_row = Adw.ActionRow(title=t("packs_win_t"), subtitle=t("packs_win_d"))
+        win_row = Adw.ActionRow(title=t("packs_win_t"), subtitle=t("packs_win_d"), use_markup=False)
         win_row.add_prefix(load_svg_or_icon(["com.usebottles.bottles", "applications-games-symbolic"], size=36))
         self.win_pack_btn = Gtk.Button(label=t("btn_installed") if win_installed else t("btn_install_pack"))
         self.win_pack_btn.add_css_class("pill")

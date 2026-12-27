@@ -37,12 +37,12 @@ class TestSadeemDistroDefaults(unittest.TestCase):
 
         for pkg in (
             "sadeem-atomic-tools-1.0.9-1.noarch.rpm",
-            "sadeem-system-2.1.8-1.noarch.rpm",
+            "sadeem-system-2.1.9-1.noarch.rpm",
             "sadeem-store-1.2.6-1.noarch.rpm",
             "sadeem-video-1.0.5-1.noarch.rpm",
             "sadeem-video-editor-1.0.4-1.noarch.rpm",
             "sadeem-gallery-1.0.4-1.noarch.rpm",
-            "sadeem-capture-1.0.4-1.noarch.rpm",
+            "sadeem-capture-1.0.5-1.noarch.rpm",
             "sadeem-paint-1.3.2-1.x86_64.rpm",
             "sadeem-ai-manager-1.0.5-1.noarch.rpm",
             "sadeem-bar-1.2.5-1.noarch.rpm",

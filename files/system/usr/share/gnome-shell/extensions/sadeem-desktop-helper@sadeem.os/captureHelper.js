@@ -146,8 +146,13 @@ export class CaptureHelperService {
         if (!canonical || !canonical.toLowerCase().endsWith('.png'))
             return null;
 
+        try {
+            GLib.reload_user_special_dirs_cache?.();
+        } catch (_e) {}
+
         const allowedRoots = [
             GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES),
+            `${GLib.get_home_dir()}/Pictures`,
             GLib.get_tmp_dir(),
             GLib.get_user_cache_dir(),
             GLib.get_user_runtime_dir(),
