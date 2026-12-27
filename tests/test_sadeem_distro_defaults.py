@@ -46,7 +46,7 @@ class TestSadeemDistroDefaults(unittest.TestCase):
             "sadeem-paint-1.3.2-1.x86_64.rpm",
             "sadeem-ai-manager-1.0.5-1.noarch.rpm",
             "sadeem-bar-1.2.5-1.noarch.rpm",
-            "sadeem-menu-1.2.10-1.noarch.rpm",
+            "sadeem-menu-1.2.11-1.noarch.rpm",
             "rumman-1.1.1-1.noarch.rpm",
             "rumman-gnome-helper-1.1.1-1.noarch.rpm",
         ):
