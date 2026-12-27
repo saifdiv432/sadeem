@@ -44,7 +44,7 @@ class TestSadeemDistroDefaults(unittest.TestCase):
             "sadeem-gallery-1.0.4-1.noarch.rpm",
             "sadeem-capture-1.0.5-1.noarch.rpm",
             "sadeem-paint-1.3.2-1.x86_64.rpm",
-            "sadeem-downloader-1.0.0-1.x86_64.rpm",
+            "sadeem-downloader-1.0.1-1.x86_64.rpm",
             "sadeem-ai-manager-1.0.5-1.noarch.rpm",
             "sadeem-bar-1.2.5-1.noarch.rpm",
             "sadeem-menu-1.2.11-1.noarch.rpm",
