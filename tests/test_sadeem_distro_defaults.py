@@ -44,6 +44,7 @@ class TestSadeemDistroDefaults(unittest.TestCase):
             "sadeem-gallery-1.0.4-1.noarch.rpm",
             "sadeem-capture-1.0.5-1.noarch.rpm",
             "sadeem-paint-1.3.2-1.x86_64.rpm",
+            "sadeem-downloader-1.0.0-1.x86_64.rpm",
             "sadeem-ai-manager-1.0.5-1.noarch.rpm",
             "sadeem-bar-1.2.5-1.noarch.rpm",
             "sadeem-menu-1.2.11-1.noarch.rpm",
@@ -53,6 +54,8 @@ class TestSadeemDistroDefaults(unittest.TestCase):
             self.assertIn(pkg, recipe)
 
         self.assertIn("- onnxruntime", recipe)
+        self.assertIn("- yt-dlp", recipe)
+        self.assertIn("sadeem-downloader.service", recipe)
         for model_file in (
             "ormbg-1024-fp16.onnx",
             "lama-inpainting.onnx",
@@ -405,6 +408,8 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
             "application/vnd.flatpak.ref=sadeem-pkg-installer.desktop",
             "application/vnd.appimage=it.mijorus.gearlever.desktop;sadeem-pkg-installer.desktop;",
             "application/x-iso9660-appimage=it.mijorus.gearlever.desktop;sadeem-pkg-installer.desktop;",
+            "application/x-bittorrent=org.sadeem.Downloader.desktop",
+            "x-scheme-handler/magnet=org.sadeem.Downloader.desktop",
         ):
             self.assertIn(mime, xdg_mime)
 
