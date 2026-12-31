@@ -806,6 +806,19 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
         self.assertIn("rpm-ostreed-automatic.timer", live_build_src)
         self.assertIn("sadeem-flatpak-update.timer", live_build_src)
 
+    def test_bottles_theme_overrides_restrict_host_filesystem(self):
+        svc = self._repo_path("files/systemd/system/sadeem-theme-overrides.service").read_text(encoding="utf-8")
+        self.assertNotIn("--filesystem=host", svc)
+        for flag in (
+            "--nofilesystem=host",
+            "--filesystem=xdg-download",
+            "--filesystem=xdg-desktop",
+            "--filesystem=xdg-documents",
+            "--filesystem=~/Games:create",
+            "--filesystem=xdg-data/applications",
+        ):
+            self.assertIn(flag, svc)
+
 
 if __name__ == "__main__":
     unittest.main()
