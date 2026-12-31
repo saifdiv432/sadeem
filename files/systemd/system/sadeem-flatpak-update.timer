@@ -1,0 +1,12 @@
+[Unit]
+Description=Sadeem Automatic Flatpak Updates Timer
+ConditionPathExists=/usr/bin/flatpak
+
+[Timer]
+OnBootSec=20min
+OnUnitInactiveSec=12h
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

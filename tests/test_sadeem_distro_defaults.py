@@ -768,6 +768,44 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
         matrix_recipes = build_wf["jobs"]["bluebuild"]["strategy"]["matrix"]["recipe"]
         self.assertEqual(matrix_recipes, ["recipe.yml", "recipe-nvidia.yml", "recipe-nvidia-580xx.yml"])
 
+    def test_automatic_os_and_flatpak_updates_configured(self):
+        import configparser
+        import yaml
+
+        # 1. /etc/rpm-ostreed.conf enables staged automatic OS updates
+        ostreed_conf_path = self._repo_path("files/system/etc/rpm-ostreed.conf")
+        self.assertTrue(ostreed_conf_path.is_file(), "Missing files/system/etc/rpm-ostreed.conf")
+        cp = configparser.ConfigParser()
+        cp.read(str(ostreed_conf_path), encoding="utf-8")
+        self.assertEqual(cp.get("Daemon", "AutomaticUpdatePolicy"), "stage")
+
+        # 2. Flatpak automatic update systemd service & timer exist and are well-formed
+        fp_svc_path = self._repo_path("files/systemd/system/sadeem-flatpak-update.service")
+        fp_tmr_path = self._repo_path("files/systemd/system/sadeem-flatpak-update.timer")
+        self.assertTrue(fp_svc_path.is_file(), "Missing sadeem-flatpak-update.service")
+        self.assertTrue(fp_tmr_path.is_file(), "Missing sadeem-flatpak-update.timer")
+        fp_svc_txt = fp_svc_path.read_text(encoding="utf-8")
+        fp_tmr_txt = fp_tmr_path.read_text(encoding="utf-8")
+        self.assertIn("flatpak update --system -y --noninteractive", fp_svc_txt)
+        self.assertIn("Type=oneshot", fp_svc_txt)
+        self.assertIn("WantedBy=timers.target", fp_tmr_txt)
+        self.assertNotIn("network-online.target", fp_tmr_txt)
+
+        # 3. Both timers are enabled in recipes/common.yml
+        common = yaml.safe_load(self._repo_path("recipes/common.yml").read_text(encoding="utf-8"))
+        systemd_mods = [m for m in common["modules"] if m.get("type") == "systemd"]
+        self.assertTrue(systemd_mods)
+        sys_enabled = []
+        for mod in systemd_mods:
+            sys_enabled.extend(mod.get("system", {}).get("enabled", []))
+        self.assertIn("rpm-ostreed-automatic.timer", sys_enabled)
+        self.assertIn("sadeem-flatpak-update.timer", sys_enabled)
+
+        # 4. Both timers are disabled on Live USB builds
+        live_build_src = self._repo_path("live-iso/src/build.sh").read_text(encoding="utf-8")
+        self.assertIn("rpm-ostreed-automatic.timer", live_build_src)
+        self.assertIn("sadeem-flatpak-update.timer", live_build_src)
+
 
 if __name__ == "__main__":
     unittest.main()

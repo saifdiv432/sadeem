@@ -162,13 +162,15 @@ modules:
           - com.github.tchx84.Flatseal
           - page.tesk.Refine
 
-  # Enable flatpak system services and user systemd units
+  # Enable flatpak system services, automatic update timers, and user systemd units
   - type: systemd
     system:
       enabled:
         - flatpak-configure-languages.service
         - sadeem-theme-overrides.service
         - sadeem-flatpak-setup.service
+        - rpm-ostreed-automatic.timer
+        - sadeem-flatpak-update.timer
     user:
       enabled:
         - sadeem-flatpak-dbus-reload.path

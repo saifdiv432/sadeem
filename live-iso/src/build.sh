@@ -107,6 +107,7 @@ EOF
 # 6. Disable background services that must not run while booted from a Live USB
 for svc in \
     sadeem-flatpak-setup.service \
+    sadeem-flatpak-update.timer \
     sadeem-grub-theme.service \
     rpm-ostree-countme.service \
     rpm-ostreed-automatic.timer; do
