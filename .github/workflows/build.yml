@@ -163,9 +163,51 @@ jobs:
     steps:
       - name: Build Custom Image
         uses: blue-build/github-action@v1.14
+        env:
+          MOK_PRIVATE_KEY: ${{ secrets.MOK_PRIVATE_KEY }}
         with:
           recipe: ${{ matrix.recipe }}
           cosign_private_key: ${{ secrets.SIGNING_SECRET }}
           registry_token: ${{ github.token }}
           pr_event_number: ${{ github.event.number }}
           maximize_build_space: true
+
+  verify-oci:
+    name: Smoke-Test Built OCI Images
+    needs: bluebuild
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - sadeem
+          - sadeem-nvidia
+          - sadeem-nvidia-580xx
+    steps:
+      - name: Verify OCI image contents, sadeem-ui, MOK signing & systemd units
+        run: |
+          set -euo pipefail
+          IMG="ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:45"
+          docker pull "$IMG"
+          docker run --rm "$IMG" bash -euo pipefail -c '
+            test -f /usr/share/sadeem-ui/sadeem-ui.css
+            test -f /etc/pki/akmods/certs/sadeem-mok.der
+            for ico in sadeem-crop-symbolic.svg sadeem-arrow-symbolic.svg sadeem-text-symbolic.svg sadeem-mute-region-symbolic.svg; do
+              test -f "/usr/share/icons/hicolor/scalable/actions/$ico"
+            done
+            python3 -c "import sadeem_ui; assert sadeem_ui.ui_t(\"quit\", \"ar\") == \"إنهاء\""
+            if [[ "'"${{ matrix.image }}"'" == *nvidia* ]]; then
+              KVER=$(basename "$(ls -d /usr/lib/modules/* | sort -V | tail -n 1)")
+              mods=$(find "/usr/lib/modules/${KVER}/extra" -type f -name "nvidia*.ko*")
+              test -n "$mods"
+              for m in $mods; do
+                signer=$(modinfo -F signer "$m")
+                echo "Verified $m -> $signer"
+                [[ "$signer" == *"Sadeem OS Secure Boot MOK"* ]]
+              done
+            fi
+          '

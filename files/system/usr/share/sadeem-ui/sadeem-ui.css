@@ -1,0 +1,94 @@
+/* Sadeem OS 45 — Shared UI Design Tokens & Semantic Components
+ * Loaded from /usr/share/sadeem-ui/sadeem-ui.css by all Sadeem GTK4/Libadwaita apps (Python & Rust).
+ * Radii strictly limited to: 6px (small), 10px (controls), 14px (cards/surfaces).
+ * Colors strictly semantic (@accent_bg_color, @accent_color, @window_bg_color, @card_bg_color).
+ */
+
+/* --- Unified Radii & Surfaces --- */
+.sadeem-chip,
+.sadeem-badge {
+    border-radius: 6px;
+}
+
+.sadeem-btn,
+button.sadeem-btn-compact,
+menubutton.sadeem-btn-compact > button,
+.sadeem-input {
+    border-radius: 10px;
+}
+
+.sadeem-card,
+.sadeem-surface {
+    border-radius: 14px;
+    background-color: @card_bg_color;
+    border: 1px solid alpha(@window_fg_color, 0.08);
+}
+
+.sadeem-card-padded {
+    border-radius: 14px;
+    background-color: @card_bg_color;
+    border: 1px solid alpha(@window_fg_color, 0.08);
+    padding: 18px;
+}
+
+/* --- Unified Accent Roles (never hardcoded hex) --- */
+.sadeem-accent-btn,
+button.suggested-action.sadeem-accent-btn {
+    background-color: @accent_bg_color;
+    color: @accent_fg_color;
+    border-radius: 10px;
+    font-weight: 700;
+}
+
+.sadeem-accent-btn:hover {
+    background-color: shade(@accent_bg_color, 1.08);
+}
+
+.sadeem-accent-chip {
+    background-color: alpha(@accent_bg_color, 0.16);
+    color: @accent_color;
+    border: 1px solid alpha(@accent_bg_color, 0.35);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-weight: 600;
+}
+
+.sadeem-dropzone {
+    border-radius: 14px;
+    border: 2px dashed alpha(@accent_bg_color, 0.45);
+    background-color: alpha(@accent_bg_color, 0.05);
+    padding: 24px;
+}
+
+/* --- Unified Editor Toolbar & Floating Action Bar --- */
+.sadeem-editor-toolbar {
+    min-height: 48px;
+    padding: 6px 12px;
+}
+
+.sadeem-tool-btn {
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: 10px;
+    background: transparent;
+    border: 1px solid transparent;
+}
+
+.sadeem-tool-btn:hover {
+    background-color: alpha(@window_fg_color, 0.08);
+}
+
+.sadeem-tool-btn:checked,
+.sadeem-tool-btn.active {
+    background-color: alpha(@accent_bg_color, 0.20);
+    color: @accent_color;
+    border-color: alpha(@accent_bg_color, 0.45);
+}
+
+.sadeem-floating-bar {
+    background-color: alpha(@window_bg_color, 0.94);
+    border: 1px solid alpha(@window_fg_color, 0.14);
+    border-radius: 14px;
+    padding: 6px 12px;
+    box-shadow: 0 6px 20px alpha(black, 0.28);
+}

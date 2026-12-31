@@ -60,10 +60,17 @@ ostreecontainer --url=${BASE_IMAGE} --transport=containers-storage --no-signatur
 
 %post --erroronfail
 # Switch deployed image origin to signed GHCR registry so automatic updates work seamlessly
-for origin in /ostree/deploy/default/deploy/*.origin; do
+updated_origins=0
+for origin in /ostree/deploy/*/deploy/*.origin; do
     [ -f "\$origin" ] || continue
     sed -i 's|container-image-reference=.*|container-image-reference=ostree-image-signed:docker://${BASE_IMAGE}|' "\$origin"
+    grep -q "container-image-reference=ostree-image-signed:docker://${BASE_IMAGE}" "\$origin"
+    updated_origins=\$((updated_origins + 1))
 done
+if [ "\$updated_origins" -lt 1 ]; then
+    echo "ERROR: No OSTree *.origin file updated to ${BASE_IMAGE}" >&2
+    exit 1
+fi
 systemctl disable flatpak-add-fedora-repos.service 2>/dev/null || true
 if [ -x /usr/libexec/sadeem-grub-theme-setup ]; then
     /usr/libexec/sadeem-grub-theme-setup || true
@@ -114,6 +121,7 @@ EOF
 # 6. Disable background services that must not run while booted from a Live USB
 for svc in \
     sadeem-flatpak-setup.service \
+    sadeem-flatpak-setup.timer \
     sadeem-flatpak-update.timer \
     sadeem-grub-theme.service \
     rpm-ostree-countme.service \

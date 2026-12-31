@@ -158,12 +158,12 @@ modules:
           url: https://dl.flathub.org/repo/flathub.flatpakrepo
 
   # Enable flatpak system services, automatic update timers, and user systemd units
+  # (sadeem-flatpak-setup.timer and sadeem-init-sandbox.service are owned & enabled by sadeem-atomic-tools RPM)
   - type: systemd
     system:
       enabled:
         - flatpak-configure-languages.service
         - sadeem-theme-overrides.service
-        - sadeem-flatpak-setup.service
         - rpm-ostreed-automatic.timer
         - sadeem-flatpak-update.timer
     user:
@@ -171,7 +171,6 @@ modules:
         - sadeem-flatpak-dbus-reload.path
         - sadeem-apply-theme.service
         - sadeem-accent-watcher.service
-        - sadeem-init-sandbox.service
 
   # Static system branding, sound theme generation, and Plymouth defaults
   - type: script
@@ -333,29 +332,57 @@ modules:
         chmod 0644 /usr/share/sadeem-paint/models/*.onnx
 
   # ============================================================================
-  # 3.5 STANDALONE SADEEM APPS & PACKAGES (RPM RELEASES)
-  # Installed from independent GitHub Release RPM packages
+  # 3.5 STANDALONE SADEEM APPS & PACKAGES (RPM RELEASES + SHA256 VERIFICATION)
+  # Downloaded from independent GitHub Releases and verified against pinned SHA256
   # ============================================================================
   - type: script
     snippets:
       - |
-        dnf install -y --nogpgcheck \
-          `# Shared desktop-agnostic system tools & apps (Silverblue & Kinoite)` \
-          https://github.com/saifdiv432/sadeem-atomic-tools/releases/download/v1.0.10/sadeem-atomic-tools-1.0.10-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-system/releases/download/v2.1.10/sadeem-system-2.1.10-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-store/releases/download/v1.2.7/sadeem-store-1.2.7-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-video/releases/download/v1.0.6/sadeem-video-1.0.6-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-video-editor/releases/download/v1.0.5/sadeem-video-editor-1.0.5-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-gallery/releases/download/v1.0.5/sadeem-gallery-1.0.5-1.noarch.rpm \
+        set -euo pipefail
+        RPM_DIR="/tmp/sadeem-rpms"
+        mkdir -p "${RPM_DIR}"
+        cd "${RPM_DIR}"
+        _fetch_rpm() {
+          local url="$1"
+          local out
+          out="$(basename "$url")"
+          curl -fSL --retry 4 --retry-delay 3 --connect-timeout 20 -o "${out}" "${url}"
+        }
+        for url in \
+          https://github.com/saifdiv432/sadeem-atomic-tools/releases/download/v1.0.11/sadeem-atomic-tools-1.0.11-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-system/releases/download/v2.1.11/sadeem-system-2.1.11-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-store/releases/download/v1.2.8/sadeem-store-1.2.8-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-video/releases/download/v1.0.7/sadeem-video-1.0.7-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-video-editor/releases/download/v1.0.6/sadeem-video-editor-1.0.6-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-gallery/releases/download/v1.0.6/sadeem-gallery-1.0.6-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-capture/releases/download/v1.0.6/sadeem-capture-1.0.6-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-paint/releases/download/v1.3.3/sadeem-paint-1.3.3-1.x86_64.rpm \
-          https://github.com/saifdiv432/sadeem-downloader/releases/download/v1.0.2/sadeem-downloader-1.0.2-1.x86_64.rpm \
-          https://github.com/saifdiv432/sadeem-ai-manager/releases/download/v1.0.6/sadeem-ai-manager-1.0.6-1.noarch.rpm \
-          https://github.com/saifdiv432/rumman/releases/download/v1.1.2/rumman-1.1.2-1.noarch.rpm \
-          `# GNOME Shell extensions & helpers (Silverblue only; omit for Kinoite)` \
-          https://github.com/saifdiv432/rumman/releases/download/v1.1.2/rumman-gnome-helper-1.1.2-1.noarch.rpm \
+          https://github.com/saifdiv432/sadeem-paint/releases/download/v1.3.4/sadeem-paint-1.3.4-1.x86_64.rpm \
+          https://github.com/saifdiv432/sadeem-downloader/releases/download/v1.0.3/sadeem-downloader-1.0.3-1.x86_64.rpm \
+          https://github.com/saifdiv432/sadeem-ai-manager/releases/download/v1.0.7/sadeem-ai-manager-1.0.7-1.noarch.rpm \
+          https://github.com/saifdiv432/rumman/releases/download/v1.1.3/rumman-1.1.3-1.noarch.rpm \
+          https://github.com/saifdiv432/rumman/releases/download/v1.1.3/rumman-gnome-helper-1.1.3-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-bar/releases/download/v1.2.6/sadeem-bar-1.2.6-1.noarch.rpm \
-          https://github.com/saifdiv432/sadeem-menu/releases/download/v1.2.12/sadeem-menu-1.2.12-1.noarch.rpm
+          https://github.com/saifdiv432/sadeem-menu/releases/download/v1.2.13/sadeem-menu-1.2.13-1.noarch.rpm; do
+          _fetch_rpm "${url}"
+        done
+        sha256sum -c <<'EOF'
+        42b460761309ebddaa12163b1df12e7c523265b98c8d7a20c90689356cbf6f27  sadeem-atomic-tools-1.0.11-1.noarch.rpm
+        8fbccc5a73132f5a8855a884df937254f4dfd114e7b9e046a2bb371c37cae4c6  sadeem-system-2.1.11-1.noarch.rpm
+        c4b0e64edc4c4e563c9504c369078e2d2dad95991ce0c74d2ca4c72c54b8b6f9  sadeem-store-1.2.8-1.noarch.rpm
+        c621eb9e201bfd5a7e671a671f957949125ba04f1b01a3bfc181d044995772eb  sadeem-video-1.0.7-1.noarch.rpm
+        d0c6b2046ca3c92d83762205a887d8c3efed129204020bf55aca7e8345e1d8dd  sadeem-video-editor-1.0.6-1.noarch.rpm
+        1b0976951bd7b3744580bad817a22a84f8f3f0ce6b050c6d38da91175139b46c  sadeem-gallery-1.0.6-1.noarch.rpm
+        30e211266b5d97c68157d5cc260fcf3d88da647145f4fdcb1f19444579a0f3db  sadeem-capture-1.0.6-1.noarch.rpm
+        80bf058fa9d9cf7fa3bb764a74d10f18c5d6fbb86168075b7b3b970209feedfe  sadeem-paint-1.3.4-1.x86_64.rpm
+        af20ca3d8f7ecc0d6cae4a8e689db8592fff702fd6e21cccd520771f3358b7fe  sadeem-downloader-1.0.3-1.x86_64.rpm
+        a3ebdb20b601b3da01f1096d61fc7d55c4a857b382de7668d1446cade4858243  sadeem-ai-manager-1.0.7-1.noarch.rpm
+        792e6fd820f99cf0ea76e649ea01748d46e5f24aff6ea0b4ebfb3e3dd8873b34  rumman-1.1.3-1.noarch.rpm
+        738d64435eda7998383d2f6592d4f017e7267d8caee9145310a1e1a4b1fc691d  rumman-gnome-helper-1.1.3-1.noarch.rpm
+        51d1429a5e788138bf1569b3506c9a950346330c8eeb78d390d19009c4f0c61a  sadeem-bar-1.2.6-1.noarch.rpm
+        5cbc13f0be9263dcfa805b9368ed4491c11353b4bab7049cbaa6c165c4b5b17d  sadeem-menu-1.2.13-1.noarch.rpm
+        EOF
+        dnf install -y --nogpgcheck "${RPM_DIR}"/*.rpm
+        rm -rf "${RPM_DIR}"
 
   # ============================================================================
   # 4. SADEEM SYSTEM FILES & ASSETS
@@ -372,6 +399,8 @@ modules:
       - "glib-compile-schemas /usr/share/glib-2.0/schemas"
       - 'for d in /usr/share/gnome-shell/extensions/*/schemas; do if [ -d "$d" ]; then glib-compile-schemas "$d"; fi; done'
       - "dconf update"
+      - 'echo "/usr/share/sadeem-ui" > "$(python3 -c "import site; print(site.getsitepackages()[0])")/sadeem_ui.pth"'
+      - "gtk4-update-icon-cache -f -t /usr/share/icons/hicolor || true"
       - |
         # Hide GNOME Settings from launcher while redirecting Quick Settings gear & panel arrows to Sadeem Settings
         # Keep gnome-control-center and gnome-online-accounts-panel.desktop intact so online-accounts still works

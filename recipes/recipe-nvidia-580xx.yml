@@ -12,6 +12,12 @@ modules:
   # PREBUILT NVIDIA 580xx DRIVERS & KERNEL MODULE (BUILT IN CI, ZERO LOCAL AKMODS)
   # ============================================================================
   - type: script
+    secrets:
+      - type: env
+        name: MOK_PRIVATE_KEY
+        mount:
+          type: file
+          destination: /tmp/sadeem-mok.priv
     snippets:
       - |
         set -euo pipefail
@@ -41,6 +47,57 @@ modules:
           akmods --force --kernels "${KVER}" --kmod nvidia-580xx || { cat /var/cache/akmods/*.log /var/log/akmods/*.log 2>/dev/null || true; exit 1; }
         fi
         find "/usr/lib/modules/${KVER}/extra" -name 'nvidia*.ko*' | grep -q .
+
+        # Sign all built NVIDIA 580xx kernel modules with permanent Sadeem Secure Boot MOK
+        MOK_CERT="/etc/pki/akmods/certs/sadeem-mok.der"
+        MOK_KEY="/tmp/sadeem-mok.priv"
+        SIGN_FILE=""
+        for cand in \
+          "/usr/src/kernels/${KVER}/scripts/sign-file" \
+          "/usr/lib/modules/${KVER}/build/scripts/sign-file"; do
+          if [ -x "${cand}" ]; then
+            SIGN_FILE="${cand}"
+            break
+          fi
+        done
+        if [ -s "${MOK_KEY}" ] && [ -f "${MOK_CERT}" ]; then
+          if [ -z "${SIGN_FILE}" ]; then
+            echo "ERROR: kernel sign-file tool not found for ${KVER}" >&2
+            exit 1
+          fi
+          echo "Signing NVIDIA 580xx modules for ${KVER} with permanent Sadeem OS Secure Boot MOK..."
+          while IFS= read -r mod; do
+            case "${mod}" in
+              *.ko.xz)
+                ko="${mod%.xz}"
+                xz -d "${mod}"
+                "${SIGN_FILE}" sha256 "${MOK_KEY}" "${MOK_CERT}" "${ko}"
+                xz -f --check=crc32 "${ko}"
+                ;;
+              *.ko.zst)
+                ko="${mod%.zst}"
+                zstd -q -d --rm "${mod}"
+                "${SIGN_FILE}" sha256 "${MOK_KEY}" "${MOK_CERT}" "${ko}"
+                zstd -q --rm -f "${ko}"
+                ;;
+              *.ko)
+                "${SIGN_FILE}" sha256 "${MOK_KEY}" "${MOK_CERT}" "${mod}"
+                ;;
+            esac
+            signer=$(modinfo -F signer "${mod}" 2>/dev/null || true)
+            echo "  Signed ${mod} -> signer: ${signer}"
+            case "${signer}" in
+              *"Sadeem OS Secure Boot MOK"*) ;;
+              *)
+                echo "ERROR: module ${mod} signer mismatch: '${signer}'" >&2
+                exit 1
+                ;;
+            esac
+          done < <(find "/usr/lib/modules/${KVER}/extra" -type f -name 'nvidia*.ko*' | sort)
+          ln -sf sadeem-mok.der /etc/pki/akmods/certs/public_key.der
+        else
+          echo "WARNING: MOK_PRIVATE_KEY secret not provided (e.g. fork PR); skipping MOK module signing." >&2
+        fi
         depmod -a "${KVER}"
 
         # Bake nouveau blacklist & nvidia-drm modeset directly into modprobe, dracut, and bootc kargs

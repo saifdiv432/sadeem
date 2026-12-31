@@ -1,12 +1,9 @@
 [Unit]
-Description=Configure Flatpak System Languages and Ensure Flathub Remote
-Wants=network-online.target
-After=network-online.target
+Description=Configure Flatpak System Languages (Local Repo Config)
 ConditionPathExists=/usr/bin/flatpak
 
 [Service]
 Type=oneshot
-ExecStartPre=-/usr/bin/flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 ExecStart=/usr/bin/flatpak config --system --set languages "ar;en;fr;es;de;tr;ru;pt;it;zh;hi;ur;ms;id;fa;ps;uz;tk"
 RemainAfterExit=yes
 

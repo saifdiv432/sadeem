@@ -123,6 +123,36 @@ export class CaptureHelperService {
         return Boolean(Main.sessionMode?.isLocked);
     }
 
+    _isAuthorizedCaptureCaller(invocation) {
+        try {
+            const sender = invocation?.get_sender?.();
+            if (!sender)
+                return false;
+            const res = Gio.DBus.session.call_sync(
+                'org.freedesktop.DBus',
+                '/org/freedesktop/DBus',
+                'org.freedesktop.DBus',
+                'GetConnectionUnixProcessID',
+                new GLib.Variant('(s)', [sender]),
+                new GLib.VariantType('(u)'),
+                Gio.DBusCallFlags.NONE,
+                1500,
+                null
+            );
+            const [pid] = res.deep_unpack();
+            if (!pid || pid <= 0)
+                return false;
+            const [ok, bytes] = GLib.file_get_contents(`/proc/${pid}/cmdline`);
+            if (!ok || !bytes)
+                return false;
+            const cmdline = new TextDecoder().decode(bytes).replace(/\0/g, ' ');
+            return cmdline.includes('sadeem-capture') || cmdline.includes('gnome-shell');
+        } catch (e) {
+            console.error('[CaptureHelper] Caller verification failed: ' + e);
+            return false;
+        }
+    }
+
     _cancelPendingWindowCapture() {
         if (this._windowCaptureTimerId) {
             try { GLib.source_remove(this._windowCaptureTimerId); } catch (_e) {}
@@ -242,6 +272,10 @@ export class CaptureHelperService {
     }
 
     CaptureScreenAsync([includeCursor, filePath], invocation) {
+        if (!this._isAuthorizedCaptureCaller(invocation)) {
+            invocation.return_value(new GLib.Variant('(b)', [false]));
+            return;
+        }
         try {
             const file = this._validateOutputPath(filePath);
             if (!file) {
@@ -272,6 +306,10 @@ export class CaptureHelperService {
     }
 
     CaptureAreaAsync([x, y, width, height, includeCursor, filePath], invocation) {
+        if (!this._isAuthorizedCaptureCaller(invocation)) {
+            invocation.return_value(new GLib.Variant('(b)', [false]));
+            return;
+        }
         if (width <= 0 || height <= 0) {
             invocation.return_value(new GLib.Variant('(b)', [false]));
             return;
@@ -307,6 +345,10 @@ export class CaptureHelperService {
 
     CaptureWindowAsync([windowId, includeFrame, includeCursor, filePath], invocation) {
         if (this._isSessionLocked()) {
+            invocation.return_value(new GLib.Variant('(b)', [false]));
+            return;
+        }
+        if (!this._isAuthorizedCaptureCaller(invocation)) {
             invocation.return_value(new GLib.Variant('(b)', [false]));
             return;
         }

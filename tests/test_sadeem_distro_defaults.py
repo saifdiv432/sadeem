@@ -36,20 +36,20 @@ class TestSadeemDistroDefaults(unittest.TestCase):
         self.assertNotIn("dash-to-panel", recipe.lower())
 
         for pkg in (
-            "sadeem-atomic-tools-1.0.10-1.noarch.rpm",
-            "sadeem-system-2.1.10-1.noarch.rpm",
-            "sadeem-store-1.2.7-1.noarch.rpm",
-            "sadeem-video-1.0.6-1.noarch.rpm",
-            "sadeem-video-editor-1.0.5-1.noarch.rpm",
-            "sadeem-gallery-1.0.5-1.noarch.rpm",
+            "sadeem-atomic-tools-1.0.11-1.noarch.rpm",
+            "sadeem-system-2.1.11-1.noarch.rpm",
+            "sadeem-store-1.2.8-1.noarch.rpm",
+            "sadeem-video-1.0.7-1.noarch.rpm",
+            "sadeem-video-editor-1.0.6-1.noarch.rpm",
+            "sadeem-gallery-1.0.6-1.noarch.rpm",
             "sadeem-capture-1.0.6-1.noarch.rpm",
-            "sadeem-paint-1.3.3-1.x86_64.rpm",
-            "sadeem-downloader-1.0.2-1.x86_64.rpm",
-            "sadeem-ai-manager-1.0.6-1.noarch.rpm",
+            "sadeem-paint-1.3.4-1.x86_64.rpm",
+            "sadeem-downloader-1.0.3-1.x86_64.rpm",
+            "sadeem-ai-manager-1.0.7-1.noarch.rpm",
             "sadeem-bar-1.2.6-1.noarch.rpm",
-            "sadeem-menu-1.2.12-1.noarch.rpm",
-            "rumman-1.1.2-1.noarch.rpm",
-            "rumman-gnome-helper-1.1.2-1.noarch.rpm",
+            "sadeem-menu-1.2.13-1.noarch.rpm",
+            "rumman-1.1.3-1.noarch.rpm",
+            "rumman-gnome-helper-1.1.3-1.noarch.rpm",
         ):
             self.assertIn(pkg, recipe)
 
@@ -373,15 +373,23 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
         return Path(REPO_ROOT) / rel
 
     def test_duplicate_files_systemd_removed(self):
-        # BlueBuild's systemd module copies units from files/systemd/ before RPM install.
+        # sadeem-flatpak-setup and sadeem-init-sandbox live strictly in sadeem-atomic-tools (single source of truth).
         from pathlib import Path as _P
         systemd_dir = _P(REPO_ROOT) / "files" / "systemd"
         self.assertTrue((systemd_dir / "system" / "flatpak-configure-languages.service").is_file())
         self.assertTrue((systemd_dir / "system" / "sadeem-theme-overrides.service").is_file())
-        self.assertTrue((systemd_dir / "system" / "sadeem-flatpak-setup.service").is_file())
-        init_sb = (systemd_dir / "user" / "sadeem-init-sandbox.service").read_text(encoding="utf-8")
-        self.assertIn("ConditionEnvironment=XDG_SESSION_CLASS=user", init_sb)
-        self.assertIn("Restart=on-failure", init_sb)
+        self.assertFalse((systemd_dir / "system" / "sadeem-flatpak-setup.service").exists())
+        self.assertFalse((systemd_dir / "user" / "sadeem-init-sandbox.service").exists())
+        # Verify none of the boot-time local config services block on network-online.target
+        for name in ("flatpak-configure-languages.service", "sadeem-theme-overrides.service"):
+            unit_txt = (systemd_dir / "system" / name).read_text(encoding="utf-8")
+            self.assertNotIn("network-online.target", unit_txt)
+        # Verify shared sadeem-ui tokens, DESIGN.md, and permanent MOK public cert exist
+        self.assertTrue((_P(REPO_ROOT) / "DESIGN.md").is_file())
+        css_txt = (_P(REPO_ROOT) / "files/system/usr/share/sadeem-ui/sadeem-ui.css").read_text(encoding="utf-8")
+        self.assertNotIn("#7a1c33", css_txt.lower())
+        self.assertIn("@accent_bg_color", css_txt)
+        self.assertTrue((_P(REPO_ROOT) / "files/system/etc/pki/akmods/certs/sadeem-mok.der").is_file())
 
         import json
         default_fps = json.loads(self._repo_path("files/system/usr/share/sadeem/default-flatpaks.json").read_text(encoding="utf-8"))
