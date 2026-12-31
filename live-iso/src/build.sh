@@ -44,9 +44,16 @@ install -m 0644 "${SCRIPT_DIR}/sadeem-anaconda.conf" /etc/anaconda/profile.d/sad
 # Configure offline OSTree container Kickstart + signed post-install origin + GRUB theme
 cat <<EOF >> /usr/share/anaconda/interactive-defaults.ks
 
-# Remove stale EFI dir matching profile efi_dir before deployment
+# Preserve any existing Fedora/derivative EFI boot dir before deployment instead of deleting it
 %pre-install --erroronfail
-rm -rf /mnt/sysroot/boot/efi/EFI/fedora
+if [ -d /mnt/sysroot/boot/efi/EFI/fedora ]; then
+    backup_dir="/mnt/sysroot/boot/efi/EFI/fedora.sadeem-backup-\$(date +%Y%m%d%H%M%S)"
+    if [ -f /mnt/sysroot/boot/efi/EFI/fedora/grub.cfg ] || [ -f /mnt/sysroot/boot/efi/EFI/fedora/grubx64.efi ]; then
+        mv -f /mnt/sysroot/boot/efi/EFI/fedora "\$backup_dir"
+    else
+        rmdir /mnt/sysroot/boot/efi/EFI/fedora 2>/dev/null || mv -f /mnt/sysroot/boot/efi/EFI/fedora "\$backup_dir"
+    fi
+fi
 %end
 
 ostreecontainer --url=${BASE_IMAGE} --transport=containers-storage --no-signature-verification

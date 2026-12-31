@@ -1,7 +1,6 @@
 [Unit]
 Description=Sadeem Theme and Flatpak Overrides
-After=network-online.target flatpak-configure-languages.service
-Wants=network-online.target
+ConditionPathExists=/usr/bin/flatpak
 
 [Service]
 Type=oneshot

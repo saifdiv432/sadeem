@@ -454,7 +454,8 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
         flatpak_lang_svc = self._repo_path(
             "files/systemd/system/flatpak-configure-languages.service"
         ).read_text(encoding="utf-8")
-        self.assertIn("ar;en;fr;es;de;tr;ru;pt;it;zh_CN;hi;ur;ms;id;fa;ps;uz;tk", flatpak_lang_svc)
+        self.assertIn("ar;en;fr;es;de;tr;ru;pt;it;zh;hi;ur;ms;id;fa;ps;uz;tk", flatpak_lang_svc)
+        self.assertNotIn("zh_CN", flatpak_lang_svc)
 
         common_yml = self._repo_path("recipes/common.yml").read_text(encoding="utf-8")
         for pkg in (
@@ -801,10 +802,12 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
         self.assertIn("rpm-ostreed-automatic.timer", sys_enabled)
         self.assertIn("sadeem-flatpak-update.timer", sys_enabled)
 
-        # 4. Both timers are disabled on Live USB builds
+        # 4. Both timers are disabled on Live USB builds, and existing Fedora EFI dir is backed up instead of rm -rf
         live_build_src = self._repo_path("live-iso/src/build.sh").read_text(encoding="utf-8")
         self.assertIn("rpm-ostreed-automatic.timer", live_build_src)
         self.assertIn("sadeem-flatpak-update.timer", live_build_src)
+        self.assertNotIn("rm -rf /mnt/sysroot/boot/efi/EFI/fedora", live_build_src)
+        self.assertIn("fedora.sadeem-backup-", live_build_src)
 
     def test_bottles_theme_overrides_restrict_host_filesystem(self):
         svc = self._repo_path("files/systemd/system/sadeem-theme-overrides.service").read_text(encoding="utf-8")

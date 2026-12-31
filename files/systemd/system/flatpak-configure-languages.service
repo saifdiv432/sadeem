@@ -7,7 +7,7 @@ ConditionPathExists=/usr/bin/flatpak
 [Service]
 Type=oneshot
 ExecStartPre=-/usr/bin/flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-ExecStart=/usr/bin/flatpak config --system --set languages "ar;en;fr;es;de;tr;ru;pt;it;zh_CN;hi;ur;ms;id;fa;ps;uz;tk"
+ExecStart=/usr/bin/flatpak config --system --set languages "ar;en;fr;es;de;tr;ru;pt;it;zh;hi;ur;ms;id;fa;ps;uz;tk"
 RemainAfterExit=yes
 
 [Install]
