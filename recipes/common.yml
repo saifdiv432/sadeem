@@ -399,7 +399,7 @@ modules:
       - "glib-compile-schemas /usr/share/glib-2.0/schemas"
       - 'for d in /usr/share/gnome-shell/extensions/*/schemas; do if [ -d "$d" ]; then glib-compile-schemas "$d"; fi; done'
       - "dconf update"
-      - 'PY_SITE="$(python3 -c "import sysconfig; print(sysconfig.get_path(\"purelib\"))")" && mkdir -p "$PY_SITE" && echo "/usr/share/sadeem-ui" > "$PY_SITE/sadeem_ui.pth"'
+      - 'PY_SITE="$(python3 -c "import sysconfig; print(sysconfig.get_path(\"purelib\", scheme=\"rpm_prefix\"))")" && mkdir -p "$PY_SITE" && echo "/usr/share/sadeem-ui" > "$PY_SITE/sadeem_ui.pth"'
       - "gtk4-update-icon-cache -f -t /usr/share/icons/hicolor || true"
       - |
         # Hide GNOME Settings from launcher while redirecting Quick Settings gear & panel arrows to Sadeem Settings

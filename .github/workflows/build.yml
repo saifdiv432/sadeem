@@ -196,6 +196,9 @@ jobs:
           docker run --rm "$IMG" bash -euo pipefail -c '
             test -f /usr/share/sadeem-ui/sadeem-ui.css
             test -f /etc/pki/akmods/certs/sadeem-mok.der
+            test -f /usr/share/sadeem-downloader/sadeem-downloader@sadeem.os.xpi
+            test -f /usr/lib64/firefox/distribution/policies.json
+            test -f /etc/firefox/policies/policies.json
             for ico in sadeem-crop-symbolic.svg sadeem-arrow-symbolic.svg sadeem-text-symbolic.svg sadeem-mute-region-symbolic.svg; do
               test -f "/usr/share/icons/hicolor/scalable/actions/$ico"
             done
