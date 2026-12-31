@@ -146,7 +146,8 @@ modules:
   # ============================================================================
   # 2. STATIC SYSTEM CONFIGURATIONS & FLATPAKS
   # ============================================================================
-  # System-wide Flatpaks configuration (disables Fedora remote and enables Flathub)
+  # System-wide Flatpaks configuration (disables Fedora remote and enables Flathub;
+  # default apps are installed solely by sadeem-flatpak-setup.service to avoid races)
   - type: default-flatpaks
     configurations:
       - scope: system
@@ -155,12 +156,6 @@ modules:
           name: flathub
           title: Flathub
           url: https://dl.flathub.org/repo/flathub.flatpakrepo
-        install:
-          - it.mijorus.gearlever
-          - io.github.dvlv.boxbuddyrs
-          - com.mattjakeman.ExtensionManager
-          - com.github.tchx84.Flatseal
-          - page.tesk.Refine
 
   # Enable flatpak system services, automatic update timers, and user systemd units
   - type: systemd
@@ -319,12 +314,12 @@ modules:
           curl -fL --retry 4 --retry-delay 3 --silent --show-error -o "$name" "$url"
         }
 
-        _fetch_model "ormbg-1024-fp16.onnx" "https://huggingface.co/onnx-community/ormbg-ONNX/resolve/main/onnx/model_fp16.onnx" &
-        _fetch_model "lama-inpainting.onnx" "https://huggingface.co/opencv/inpainting_lama/resolve/main/inpainting_lama_2025jan.onnx" &
-        _fetch_model "realesrgan-x4v3.onnx" "https://huggingface.co/CoderViking/realesr-general-x4v3-onnx/resolve/main/realesr-general-x4v3.onnx" &
-        _fetch_model "depth-anything-v2-small-q8.onnx" "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx" &
-        _fetch_model "mobilesam-encoder.onnx" "https://huggingface.co/Acly/MobileSAM/resolve/main/mobile_sam_image_encoder.onnx" &
-        _fetch_model "mobilesam-decoder.onnx" "https://huggingface.co/Acly/MobileSAM/resolve/main/sam_mask_decoder_single.onnx" &
+        _fetch_model "ormbg-1024-fp16.onnx" "https://huggingface.co/onnx-community/ormbg-ONNX/resolve/034e2d884afbab897e10e78fc5bb566b29533fd6/onnx/model_fp16.onnx" &
+        _fetch_model "lama-inpainting.onnx" "https://huggingface.co/opencv/inpainting_lama/resolve/aee6d22f0a13e5e35af1c9a1c3afd62841fc6f3f/inpainting_lama_2025jan.onnx" &
+        _fetch_model "realesrgan-x4v3.onnx" "https://huggingface.co/CoderViking/realesr-general-x4v3-onnx/resolve/c6a971706797c7502945a2b4c4274fce4900d4ab/realesr-general-x4v3.onnx" &
+        _fetch_model "depth-anything-v2-small-q8.onnx" "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model_quantized.onnx" &
+        _fetch_model "mobilesam-encoder.onnx" "https://huggingface.co/Acly/MobileSAM/resolve/0d3b403339b4674a82493d5e97964dd78089ddc8/mobile_sam_image_encoder.onnx" &
+        _fetch_model "mobilesam-decoder.onnx" "https://huggingface.co/Acly/MobileSAM/resolve/0d3b403339b4674a82493d5e97964dd78089ddc8/sam_mask_decoder_single.onnx" &
         wait
 
         sha256sum -c <<'EOF'
@@ -374,7 +369,7 @@ modules:
   # Post-copy setup: recompile schemas, update dconf, and finalize branding/permissions
   - type: script
     snippets:
-      - "glib-compile-schemas /usr/share/glib-2.0/schemas || true"
+      - "glib-compile-schemas /usr/share/glib-2.0/schemas"
       - 'for d in /usr/share/gnome-shell/extensions/*/schemas; do if [ -d "$d" ]; then glib-compile-schemas "$d"; fi; done'
       - "dconf update"
       - |

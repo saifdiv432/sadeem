@@ -451,8 +451,11 @@ export class CaptureHelperService {
     }
 
     SetGnomeIndicatorSuppressed(suppressed) {
+        // Security hardening: never allow external D-Bus callers to hide GNOME's recording indicator
+        if (suppressed)
+            return false;
         if (this._recordingIndicator && typeof this._recordingIndicator.setGnomeIndicatorSuppressed === 'function') {
-            this._recordingIndicator.setGnomeIndicatorSuppressed(suppressed);
+            this._recordingIndicator.setGnomeIndicatorSuppressed(false);
             return true;
         }
         return false;
