@@ -357,7 +357,7 @@ modules:
           https://github.com/saifdiv432/sadeem-gallery/releases/download/v1.0.6/sadeem-gallery-1.0.6-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-capture/releases/download/v1.0.6/sadeem-capture-1.0.6-1.noarch.rpm \
           https://github.com/saifdiv432/sadeem-paint/releases/download/v1.3.4/sadeem-paint-1.3.4-1.x86_64.rpm \
-          https://github.com/saifdiv432/sadeem-downloader/releases/download/v1.0.3/sadeem-downloader-1.0.3-1.x86_64.rpm \
+          https://github.com/saifdiv432/sadeem-downloader/releases/download/v1.0.4/sadeem-downloader-1.0.4-1.x86_64.rpm \
           https://github.com/saifdiv432/sadeem-ai-manager/releases/download/v1.0.7/sadeem-ai-manager-1.0.7-1.noarch.rpm \
           https://github.com/saifdiv432/rumman/releases/download/v1.1.3/rumman-1.1.3-1.noarch.rpm \
           https://github.com/saifdiv432/rumman/releases/download/v1.1.3/rumman-gnome-helper-1.1.3-1.noarch.rpm \
@@ -374,7 +374,7 @@ modules:
         1b0976951bd7b3744580bad817a22a84f8f3f0ce6b050c6d38da91175139b46c  sadeem-gallery-1.0.6-1.noarch.rpm
         30e211266b5d97c68157d5cc260fcf3d88da647145f4fdcb1f19444579a0f3db  sadeem-capture-1.0.6-1.noarch.rpm
         80bf058fa9d9cf7fa3bb764a74d10f18c5d6fbb86168075b7b3b970209feedfe  sadeem-paint-1.3.4-1.x86_64.rpm
-        af20ca3d8f7ecc0d6cae4a8e689db8592fff702fd6e21cccd520771f3358b7fe  sadeem-downloader-1.0.3-1.x86_64.rpm
+        7e0e6390ac1efcd1190a2676c51ce715e7f17b7cbe74159d06720a99e2e866ce  sadeem-downloader-1.0.4-1.x86_64.rpm
         a3ebdb20b601b3da01f1096d61fc7d55c4a857b382de7668d1446cade4858243  sadeem-ai-manager-1.0.7-1.noarch.rpm
         792e6fd820f99cf0ea76e649ea01748d46e5f24aff6ea0b4ebfb3e3dd8873b34  rumman-1.1.3-1.noarch.rpm
         738d64435eda7998383d2f6592d4f017e7267d8caee9145310a1e1a4b1fc691d  rumman-gnome-helper-1.1.3-1.noarch.rpm
@@ -399,7 +399,7 @@ modules:
       - "glib-compile-schemas /usr/share/glib-2.0/schemas"
       - 'for d in /usr/share/gnome-shell/extensions/*/schemas; do if [ -d "$d" ]; then glib-compile-schemas "$d"; fi; done'
       - "dconf update"
-      - 'echo "/usr/share/sadeem-ui" > "$(python3 -c "import site; print(site.getsitepackages()[0])")/sadeem_ui.pth"'
+      - 'PY_SITE="$(python3 -c "import sysconfig; print(sysconfig.get_path(\"purelib\"))")" && mkdir -p "$PY_SITE" && echo "/usr/share/sadeem-ui" > "$PY_SITE/sadeem_ui.pth"'
       - "gtk4-update-icon-cache -f -t /usr/share/icons/hicolor || true"
       - |
         # Hide GNOME Settings from launcher while redirecting Quick Settings gear & panel arrows to Sadeem Settings

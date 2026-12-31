@@ -44,7 +44,7 @@ class TestSadeemDistroDefaults(unittest.TestCase):
             "sadeem-gallery-1.0.6-1.noarch.rpm",
             "sadeem-capture-1.0.6-1.noarch.rpm",
             "sadeem-paint-1.3.4-1.x86_64.rpm",
-            "sadeem-downloader-1.0.3-1.x86_64.rpm",
+            "sadeem-downloader-1.0.4-1.x86_64.rpm",
             "sadeem-ai-manager-1.0.7-1.noarch.rpm",
             "sadeem-bar-1.2.6-1.noarch.rpm",
             "sadeem-menu-1.2.13-1.noarch.rpm",
@@ -207,7 +207,8 @@ class TestPhase1AuditSadeemRepoFixes(unittest.TestCase):
         policies_path = self._repo_path("files/system/usr/lib64/firefox/distribution/policies.json")
         policies = json.loads(policies_path.read_text(encoding="utf-8"))
         self.assertNotIn("misterdownloadmanager", json.dumps(policies).lower())
-        self.assertEqual(policies, {"policies": {}})
+        self.assertNotIn("mister", json.dumps(policies).lower())
+        self.assertIn("sadeem-downloader@sadeem.os", policies.get("policies", {}).get("ExtensionSettings", {}))
 
         for rel_mime in (
             "files/system/etc/xdg/mimeapps.list",
@@ -390,6 +391,20 @@ class TestPhase2AuditSadeemRepoFixes(unittest.TestCase):
         self.assertNotIn("#7a1c33", css_txt.lower())
         self.assertIn("@accent_bg_color", css_txt)
         self.assertTrue((_P(REPO_ROOT) / "files/system/etc/pki/akmods/certs/sadeem-mok.der").is_file())
+
+        # Verify Firefox enterprise policies auto-install the Mozilla-signed Sadeem Downloader XPI
+        import json as _json
+        for pol_rel in (
+            "files/system/usr/lib64/firefox/distribution/policies.json",
+            "files/system/etc/firefox/policies/policies.json",
+        ):
+            pol = _json.loads((_P(REPO_ROOT) / pol_rel).read_text(encoding="utf-8"))
+            ext_cfg = pol["policies"]["ExtensionSettings"]["sadeem-downloader@sadeem.os"]
+            self.assertEqual(ext_cfg["installation_mode"], "normal_installed")
+            self.assertEqual(
+                ext_cfg["install_url"],
+                "file:///usr/share/sadeem-downloader/sadeem-downloader@sadeem.os.xpi",
+            )
 
         import json
         default_fps = json.loads(self._repo_path("files/system/usr/share/sadeem/default-flatpaks.json").read_text(encoding="utf-8"))

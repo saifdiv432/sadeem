@@ -1,0 +1,10 @@
+{
+  "policies": {
+    "ExtensionSettings": {
+      "sadeem-downloader@sadeem.os": {
+        "installation_mode": "normal_installed",
+        "install_url": "file:///usr/share/sadeem-downloader/sadeem-downloader@sadeem.os.xpi"
+      }
+    }
+  }
+}
