@@ -60,6 +60,8 @@ modules:
       - p7zip-plugins
 
       # Arabic, office & global fonts
+      - ibm-plex-sans-arabic-fonts
+      - ibm-plex-sans-fonts
       - google-noto-sans-arabic-fonts
       - vazirmatn-fonts
       - amiri-fonts
